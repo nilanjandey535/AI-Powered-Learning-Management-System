@@ -1,0 +1,280 @@
+{% extends 'base_teacher.html' %}
+{% load static %}
+
+{% block title %}Teacher Dashboard - LearnSync AI{% endblock %}
+
+{% block extra_css %}
+<style>
+    .stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: 20px;
+        margin-bottom: 30px;
+    }
+    
+    .stat-card {
+        background: white;
+        padding: 24px;
+        border-radius: 16px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        border-left: 4px solid var(--teacher-primary);
+    }
+    
+    .stat-value {
+        font-size: 2.5rem;
+        font-weight: 800;
+        background: var(--teacher-gradient);
+        -webkit-background-clip: text;
+        background-clip: text;
+        -webkit-text-fill-color: transparent;
+        margin: 8px 0;
+    }
+    
+    .alert-panel {
+        background: white;
+        padding: 24px;
+        border-radius: 16px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        margin-bottom: 30px;
+    }
+    
+    .alert-item {
+        padding: 16px;
+        background: linear-gradient(135deg, rgba(245, 158, 11, 0.1), rgba(239, 68, 68, 0.1));
+        border-left: 4px solid #F59E0B;
+        border-radius: 12px;
+        margin-bottom: 12px;
+    }
+    
+    .heatmap-container {
+        background: white;
+        padding: 24px;
+        border-radius: 16px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        margin-bottom: 30px;
+    }
+    
+    .risk-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
+        gap: 10px;
+    }
+    
+    .risk-cell {
+        padding: 16px;
+        border-radius: 10px;
+        text-align: center;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+    
+    .risk-cell:hover {
+        transform: scale(1.1);
+        box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    }
+    
+    .risk-safe { background: rgba(16, 185, 129, 0.2); color: #059669; }
+    .risk-warning { background: rgba(245, 158, 11, 0.2); color: #D97706; }
+    .risk-danger { background: rgba(239, 68, 68, 0.2); color: #DC2626; }
+    
+    .trend-chart {
+        background: white;
+        padding: 24px;
+        border-radius: 16px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <!-- Header -->
+    <div class="glass-card mb-4">
+        <h1 style="background: var(--teacher-gradient); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;">
+            Teacher Dashboard
+        </h1>
+        <p class="mt-2">AI-powered insights for better teaching outcomes</p>
+    </div>
+
+    <!-- Stats Overview -->
+    <div class="stats-grid">
+        <div class="stat-card">
+            <h3>Total Students</h3>
+            <div class="stat-value">{{ total_students }}</div>
+            <span class="badge" style="background: rgba(5, 150, 105, 0.1); color: #059669;">Active</span>
+        </div>
+        <div class="stat-card">
+            <h3>Class Avg Performance</h3>
+            <div class="stat-value" id="selectedClassPerformance">{{ selected_class_avg_performance }}%</div>
+            <span class="badge" id="selectedClassBadge" style="background: rgba(6, 182, 212, 0.1); color: #06B6D4;">{{ selected_class_name }}</span>
+        </div>
+        <div class="stat-card">
+            <h3>At Risk Students</h3>
+            <div class="stat-value" style="background: linear-gradient(135deg, #EF4444, #F59E0B); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;">{{ total_at_risk }}</div>
+            <span class="badge" style="background: rgba(239, 68, 68, 0.1); color: #EF4444;">Needs Attention ⚠️</span>
+        </div>
+
+    </div>
+
+    <!-- Risk Heatmap -->
+    <div class="heatmap-container">
+        <h2 class="mb-3">🔥 Student Risk Heat Map</h2>
+        <p class="text-sm mb-3">Visual overview of student risk levels by class (hover for details)</p>
+        
+        {% if classes %}
+        <!-- Class Tabs -->
+        <div class="mb-3" style="display: flex; gap: 10px; flex-wrap: wrap;">
+            {% for class_data in classes %}
+            <button class="class-tab-btn {% if forloop.first %}active{% endif %}" 
+                    onclick="showClass(this, '{{ class_data.class_name|escapejs }}')"
+                    data-class-name="{{ class_data.class_name|escapejs }}"
+                    data-class-avg="{{ class_data.avg_performance }}"
+                    style="padding: 8px 16px; border: 2px solid var(--teacher-primary); background: white; border-radius: 8px; cursor: pointer; font-weight: 600; transition: all 0.3s ease;"
+                    onmouseover="this.style.background='var(--teacher-primary)'; this.style.color='white'"
+                    onmouseout="if(!this.classList.contains('active')){this.style.background='white'; this.style.color='inherit'}">
+                {{ class_data.class_name }}
+            </button>
+            {% endfor %}
+        </div>
+        
+        <!-- Class Risk Heatmaps -->
+        {% for class_data in classes %}
+        <div id="class-{{ class_data.class_name|escapejs }}" class="class-heatmap" style="{% if not forloop.first %}display: none;{% endif %}">
+            <h3 class="mb-2">{{ class_data.class_name }}</h3>
+            
+            <!-- Risk Distribution -->
+            <div class="flex-gap mb-3">
+                <span class="badge" style="background: rgba(16, 185, 129, 0.2); color: #059669;">
+                    ✅ Safe: {{ class_data.safe_count }} ({{ class_data.safe_percent }}%)
+                </span>
+                <span class="badge" style="background: rgba(245, 158, 11, 0.2); color: #D97706;">
+                    ⚠️ Medium: {{ class_data.medium_count }} ({{ class_data.medium_percent }}%)
+                </span>
+                <span class="badge" style="background: rgba(239, 68, 68, 0.2); color: #DC2626;">
+                    🔴 High Risk: {{ class_data.high_count }} ({{ class_data.high_percent }}%)
+                </span>
+            </div>
+            
+            <!-- Student Risk Grid -->
+            <div class="risk-grid">
+                {% for student in class_data.students %}
+                <div class="risk-cell risk-{{ student.risk_level }}" 
+                     onmouseover="showStudentTooltip(event, '{{ student.student_name|escapejs }}', {{ student.risk_data.avg_quiz_score }}, {{ student.risk_data.attendance_rate }}, {{ student.risk_data.overall_performance }})"
+                     onmouseout="hideStudentTooltip()">
+                    {{ student.student_name|truncatechars:10 }}<br>
+                    <small>{% if student.risk_level == 'safe' %}Safe{% elif student.risk_level == 'warning' %}Medium{% else %}High Risk{% endif %}</small>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endfor %}
+        
+        <!-- Overall Statistics -->
+        <div class="flex-gap mt-3" style="margin-top: 20px; padding-top: 20px; border-top: 2px solid #E5E7EB;">
+            <span class="badge" style="background: rgba(16, 185, 129, 0.2); color: #059669; font-size: 1rem;">
+                ✅ Safe: {{ safe_percent }}%
+            </span>
+            <span class="badge" style="background: rgba(245, 158, 11, 0.2); color: #D97706; font-size: 1rem;">
+                ⚠️ Medium: {{ medium_percent }}%
+            </span>
+            <span class="badge" style="background: rgba(239, 68, 68, 0.2); color: #DC2626; font-size: 1rem;">
+                🔴 High Risk: {{ high_percent }}%
+            </span>
+        </div>
+        {% else %}
+        <p class="text-center" style="padding: 40px; color: #6B7280;">No classes found. Create a class to get started.</p>
+        {% endif %}
+    </div>
+    
+    <!-- Student Tooltip (Hidden by default) -->
+    <div id="student-tooltip" style="display: none; position: fixed; background: white; padding: 16px; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.2); z-index: 10000; max-width: 300px; pointer-events: none;">
+        <h4 id="tooltip-name" style="margin-bottom: 8px; color: var(--teacher-primary);"></h4>
+        <div style="font-size: 0.9rem; line-height: 1.8;">
+            <p><strong>Quiz Score:</strong> <span id="tooltip-quiz"></span>%</p>
+            <p><strong>Attendance:</strong> <span id="tooltip-attendance"></span>%</p>
+            <p><strong>Performance:</strong> <span id="tooltip-performance"></span>%</p>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Show specific class heatmap
+    function showClass(button, className) {
+        // Hide all class heatmaps
+        document.querySelectorAll('.class-heatmap').forEach(function(el) {
+            el.style.display = 'none';
+        });
+        
+        // Remove active class from all buttons
+        document.querySelectorAll('.class-tab-btn').forEach(function(btn) {
+            btn.classList.remove('active');
+            btn.style.background = 'white';
+            btn.style.color = 'inherit';
+        });
+        
+        // Show selected class
+        var selectedClass = document.getElementById('class-' + className);
+        if (selectedClass) {
+            selectedClass.style.display = 'block';
+        }
+        
+        // Update selected class average card
+        var activeButton = Array.from(document.querySelectorAll('.class-tab-btn')).find(function(btn) {
+            return btn.getAttribute('data-class-name') === className;
+        });
+        if (activeButton) {
+            document.getElementById('selectedClassPerformance').textContent = activeButton.getAttribute('data-class-avg') + '%';
+            document.getElementById('selectedClassBadge').textContent = activeButton.getAttribute('data-class-name');
+        }
+
+        // Mark button as active
+        button.classList.add('active');
+        button.style.background = 'var(--teacher-primary)';
+        button.style.color = 'white';
+    }
+    
+    // Show student tooltip on hover
+    function showStudentTooltip(event, name, quizScore, attendance, performance) {
+        var tooltip = document.getElementById('student-tooltip');
+        
+        // Ensure numeric values are valid numbers
+        quizScore = typeof quizScore === 'number' ? quizScore : 0;
+        attendance = typeof attendance === 'number' ? attendance : 0;
+        performance = typeof performance === 'number' ? performance : 0;
+        
+        document.getElementById('tooltip-name').textContent = name;
+        document.getElementById('tooltip-quiz').textContent = quizScore.toFixed(1);
+        document.getElementById('tooltip-attendance').textContent = attendance.toFixed(1);
+        document.getElementById('tooltip-performance').textContent = performance.toFixed(1);
+        
+        // Position tooltip near cursor
+        var x = event.clientX + 15;
+        var y = event.clientY + 15;
+        
+        // Keep tooltip within viewport
+        if (x + 300 > window.innerWidth) {
+            x = event.clientX - 315;
+        }
+        if (y + 200 > window.innerHeight) {
+            y = event.clientY - 200;
+        }
+        
+        tooltip.style.left = x + 'px';
+        tooltip.style.top = y + 'px';
+        tooltip.style.display = 'block';
+    }
+    
+    // Hide student tooltip
+    function hideStudentTooltip() {
+        document.getElementById('student-tooltip').style.display = 'none';
+    }
+
+    // Initialize
+    window.addEventListener('load', function() {
+        drawPerformanceTrend();
+    });
+</script>
+{% endblock %}

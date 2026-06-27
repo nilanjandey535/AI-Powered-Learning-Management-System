@@ -1,0 +1,1181 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Adaptive Learning - LearnSync AI{% endblock %}
+
+{% block extra_css %}
+<style>
+        .learning-layout {
+            display: grid;
+            grid-template-columns: 250px 1fr;
+            gap: var(--spacing-lg);
+            min-height: calc(100vh - 100px);
+        }
+        
+        .topic-sidebar {
+            background: white;
+            border-radius: var(--radius-lg);
+            padding: var(--spacing-md);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            height: fit-content;
+            position: sticky;
+            top: 100px;
+        }
+        
+        .topic-list {
+            list-style: none;
+        }
+        
+        .topic-item {
+            padding: var(--spacing-sm);
+            margin-bottom: var(--spacing-xs);
+            border-radius: var(--radius-md);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: var(--spacing-xs);
+        }
+        
+        .topic-item:hover {
+            background: rgba(124, 58, 237, 0.1);
+        }
+        
+        .topic-item.active {
+            background: var(--gradient-primary);
+            color: white;
+        }
+        
+        .topic-item.completed::before {
+            content: '✔';
+            color: var(--success);
+        }
+        
+        .topic-item.current::before {
+            content: '▶';
+            color: var(--warning);
+        }
+        
+        .topic-item.locked {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        
+        .topic-item.locked::before {
+            content: '🔒';
+        }
+        
+        .topic-item.completed {
+            color: var(--success);
+            font-weight: 600;
+        }
+        
+        .topic-item.completed::before {
+            content: '✅';
+            margin-right: 0.5rem;
+        }
+        
+        .content-area {
+            background: white;
+            border-radius: var(--radius-lg);
+            padding: var(--spacing-xl);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        }
+        
+        .content-header {
+            border-bottom: 2px solid #E5E7EB;
+            padding-bottom: var(--spacing-md);
+            margin-bottom: var(--spacing-lg);
+        }
+        
+        .difficulty-toggle {
+            display: flex;
+            gap: var(--spacing-sm);
+            margin: var(--spacing-md) 0;
+        }
+        
+        .difficulty-btn {
+            padding: var(--spacing-xs) var(--spacing-md);
+            border: 2px solid #E5E7EB;
+            background: white;
+            border-radius: var(--radius-md);
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .difficulty-btn.active {
+            border-color: var(--primary-purple);
+            background: rgba(124, 58, 237, 0.1);
+            color: var(--primary-purple);
+        }
+        
+        .difficulty-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        
+        .content-block {
+            padding: var(--spacing-lg);
+            margin-bottom: var(--spacing-lg);
+            border-radius: var(--radius-md);
+            background: #F9FAFB;
+            border-left: 4px solid var(--primary-purple);
+        }
+        
+        .content-block h3 {
+            color: var(--primary-purple);
+            margin-bottom: var(--spacing-md);
+        }
+        
+        .visual-diagram {
+            background: white;
+            padding: var(--spacing-lg);
+            border-radius: var(--radius-md);
+            text-align: center;
+            margin: var(--spacing-md) 0;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        }
+        
+        .example-box {
+            background: #1E3A8A;
+            color: white;
+            padding: var(--spacing-md);
+            border-radius: var(--radius-md);
+            font-family: 'Courier New', monospace;
+            margin: var(--spacing-md) 0;
+            position: relative;
+        }
+        
+        .example-box code {
+            display: block;
+            white-space: pre-wrap;
+        }
+        
+        .ai-assistant-panel {
+            background: white;
+            border-radius: var(--radius-lg);
+            padding: var(--spacing-md);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            height: fit-content;
+            position: sticky;
+            top: 100px;
+        }
+        
+        .quick-action-btn {
+            width: 100%;
+            padding: var(--spacing-sm);
+            margin-bottom: var(--spacing-xs);
+            border: 2px solid #E5E7EB;
+            background: white;
+            border-radius: var(--radius-md);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: left;
+        }
+        
+        .quick-action-btn:hover {
+            border-color: var(--primary-purple);
+            background: rgba(124, 58, 237, 0.05);
+        }
+        
+        .progress-indicator {
+            display: flex;
+            align-items: center;
+            gap: var(--spacing-sm);
+            padding: var(--spacing-md);
+            background: linear-gradient(135deg, rgba(16, 185, 129, 0.1), rgba(59, 130, 246, 0.1));
+            border-radius: var(--radius-md);
+            margin-bottom: var(--spacing-md);
+        }
+        
+        /* New Topic Section Styles */
+        .topic-section {
+            margin-bottom: 3rem;
+            padding: 2rem;
+            background: linear-gradient(135deg, #ffffff 0%, #f8f9fa 100%);
+            border-radius: 16px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+            transition: all 0.3s ease;
+        }
+        
+        .topic-section.completed {
+            border-left: 5px solid var(--success);
+            background: linear-gradient(135deg, rgba(16, 185, 129, 0.05) 0%, rgba(59, 130, 246, 0.05) 100%);
+        }
+        
+        .topic-section.completed .topic-title {
+            color: var(--success);
+            background: none;
+            -webkit-text-fill-color: var(--success);
+        }
+        
+        .topic-section.completed .topic-header::after {
+            content: '✅';
+            font-size: 2rem;
+            margin-left: auto;
+        }
+        
+        .topic-section:hover {
+            box-shadow: 0 8px 24px rgba(124, 58, 237, 0.15);
+            transform: translateY(-2px);
+        }
+        
+        .topic-header {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 2rem;
+            padding-bottom: 1rem;
+            border-bottom: 2px solid #E5E7EB;
+        }
+        
+        .topic-badge {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .topic-number {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 40px;
+            height: 40px;
+            background: var(--gradient-primary);
+            color: white;
+            border-radius: 50%;
+            font-weight: bold;
+            font-size: 1.2rem;
+        }
+        
+        .topic-title {
+            font-size: 1.8rem;
+            font-weight: 700;
+            background: var(--gradient-primary);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin: 0;
+        }
+        
+        .content-section {
+            margin-bottom: 2rem;
+            padding: 1.5rem;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        }
+        
+        .section-title {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 1.3rem;
+            font-weight: 600;
+            color: #1F2937;
+            margin-bottom: 1rem;
+        }
+        
+        .section-title .icon {
+            font-size: 1.5rem;
+        }
+        
+        .explanation-text {
+            line-height: 1.8;
+            color: #374151;
+            font-size: 1.05rem;
+        }
+        
+        .example-section {
+            background: linear-gradient(135deg, #1E3A8A 0%, #3B82F6 100%);
+            color: white;
+        }
+        
+        .example-section .section-title {
+            color: white;
+        }
+        
+        .example-box {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 1.5rem;
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+            overflow-x: auto;
+        }
+        
+        .example-box pre {
+            margin: 0;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+        
+        .real-world-section {
+            background: linear-gradient(135deg, rgba(16, 185, 129, 0.1) 0%, rgba(59, 130, 246, 0.1) 100%);
+            border-left: 4px solid var(--success);
+        }
+        
+        .real-world-text {
+            line-height: 1.8;
+            color: #374151;
+        }
+        
+        .topic-navigation {
+            display: flex;
+            justify-content: space-between;
+            gap: 1rem;
+            margin-top: 2rem;
+            padding-top: 2rem;
+            border-top: 2px solid #E5E7EB;
+        }
+
+        /* Dashboard Skill Mastery replica styles */
+        .skill-mastery-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 1rem;
+            flex-wrap: wrap;
+            margin-bottom: 1rem;
+        }
+        .skill-goal-chip {
+            background: rgba(124, 58, 237, 0.14);
+            color: #6d28d9;
+            border: 1px solid rgba(124, 58, 237, 0.25);
+            border-radius: 999px;
+            padding: 0.45rem 0.9rem;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+        .priority-lane {
+            border: 1px solid rgba(99, 102, 241, 0.14);
+            border-radius: 16px;
+            padding: 1rem;
+            margin-bottom: 1rem;
+            background: linear-gradient(140deg, rgba(124, 58, 237, 0.06), rgba(14, 165, 233, 0.05));
+        }
+        .priority-lane-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.85rem;
+        }
+        .priority-pill {
+            border-radius: 999px;
+            padding: 0.3rem 0.8rem;
+            font-size: 0.8rem;
+            font-weight: 700;
+            color: #4c1d95;
+            background: rgba(167, 139, 250, 0.24);
+        }
+        .priority-count {
+            font-size: 0.8rem;
+            color: #6b7280;
+            font-weight: 600;
+        }
+        .skill-card {
+            border: 1px solid rgba(255, 255, 255, 0.55);
+            border-radius: 14px;
+            background: linear-gradient(155deg, rgba(255, 255, 255, 0.82), rgba(249, 250, 251, 0.76));
+            box-shadow: 0 12px 30px rgba(15, 23, 42, 0.08);
+            transition: transform 0.25s ease, box-shadow 0.25s ease;
+        }
+        .skill-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 16px 36px rgba(15, 23, 42, 0.12);
+        }
+        .skill-meta {
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+            margin-bottom: 0.8rem;
+        }
+        .skill-meta .chip {
+            border-radius: 999px;
+            padding: 0.24rem 0.65rem;
+            font-size: 0.75rem;
+            font-weight: 600;
+            border: 1px solid rgba(99, 102, 241, 0.2);
+            background: rgba(99, 102, 241, 0.09);
+            color: #4338ca;
+        }
+        .progress-track {
+            position: relative;
+            width: 100%;
+            height: 12px;
+            border-radius: 999px;
+            background: #e5e7eb;
+            overflow: hidden;
+            margin-bottom: 0.75rem;
+        }
+        .progress-fill {
+            height: 100%;
+            border-radius: 999px;
+            transition: width 0.35s ease;
+        }
+        
+        @media (max-width: 1024px) {
+            .learning-layout {
+                grid-template-columns: 1fr;
+            }
+            
+            .topic-sidebar,
+            .ai-assistant-panel {
+                position: static;
+            }
+        }
+        
+        /* Animations */
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+            to {
+                opacity: 1;
+            }
+        }
+        
+        .animate-slideUp {
+            animation: slideUp 0.6s ease-out;
+        }
+        
+        .animate-fadeIn {
+            animation: fadeIn 0.8s ease-out;
+        }
+        
+</style>
+{% endblock %}
+
+{% block content %}
+
+    <!-- Learning Layout -->
+    <div class="container">
+        {% if course_data %}
+        <!-- Dynamic Course Content from Database -->
+        <div class="learning-layout">
+            <!-- Left Sidebar: Topic Navigation -->
+            <aside class="topic-sidebar">
+                <h3 class="mb-3">{{ course_data.title }}</h3>
+                <ul class="topic-list" id="topic-list">
+                    {% if course_data.topics %}
+                        {% for topic in course_data.topics %}
+                        <li class="topic-item {% if forloop.first %}current{% endif %}" data-topic="{{ topic.id|default:forloop.counter0 }}">
+                            {{ topic.title }}
+                        </li>
+                        {% endfor %}
+                    {% endif %}
+                </ul>
+            </aside>
+
+            <!-- Center: Learning Content -->
+            <main class="content-area" id="content-area">
+                <div class="content-header">
+                    <h1 class="text-gradient mb-2">{{ course_data.title }}</h1>
+                    <p class="text-gray-600">{{ course_data.description }}</p>
+                    {% if course_data.estimated_time %}
+                    <p class="text-gray-600">Estimated time: {{ course_data.estimated_time }}</p>
+                    {% endif %}
+                    
+                    <!-- Difficulty Toggle - Only for AI Recommended Courses -->
+                    {% if course_data and course_data.is_ai_recommended %}
+                    <div class="difficulty-toggle">
+                        <button class="difficulty-btn {% if course_data.user_current_level == 'beginner' %}active{% endif %}" 
+                                onclick="setDifficulty('beginner')" 
+                                data-level="beginner">
+                            🌱 Beginner
+                        </button>
+                        <button class="difficulty-btn {% if course_data.user_current_level == 'intermediate' %}active{% endif %}" 
+                                onclick="setDifficulty('intermediate')" 
+                                data-level="intermediate"
+                                {% if course_data.user_current_level == 'beginner' %}disabled{% endif %}>
+                            🌿 Intermediate
+                        </button>
+                        <button class="difficulty-btn {% if course_data.user_current_level == 'advanced' %}active{% endif %}" 
+                                onclick="setDifficulty('advanced')" 
+                                data-level="advanced"
+                                {% if course_data.user_current_level != 'advanced' %}disabled{% endif %}>
+                            🌳 Advanced
+                        </button>
+                    </div>
+                    {% elif course_data %}
+                    <p class="text-sm text-gray-600 mt-2"><em>Level filtering is only available for AI Recommended Courses</em></p>
+                    {% endif %}
+                    
+                    <!-- Progress Indicator -->
+                    <div class="progress-indicator">
+                        <span>Your mastery:</span>
+                        <div class="progress-bar" style="flex: 1;">
+                            <div class="progress-bar-fill 
+                                 {% if course_data.mastery_level >= 80 %}bg-success
+                                 {% elif course_data.mastery_level >= 50 %}bg-warning
+                                 {% else %}bg-danger{% endif %}"
+                                 style="width: {{ course_data.saved_progress_percent|default:course_data.mastery_level }}%; 
+                                        background: {% if course_data.saved_progress_percent|default:course_data.mastery_level >= 80 %}var(--gradient-success)
+                                                     {% elif course_data.saved_progress_percent|default:course_data.mastery_level >= 50 %}var(--gradient-warning)
+                                                     {% else %}var(--gradient-danger){% endif %};">
+                            </div>
+                        </div>
+                        <span>{{ course_data.saved_progress_percent|default:course_data.mastery_level }}%</span>
+                    </div>
+                </div>
+
+                <!-- Dynamic Content Blocks from Database -->
+                <div id="learning-content">
+                    {% if course_data.topics %}
+                        <!-- Topics from Database -->
+                        {% for topic in course_data.topics %}
+                        <div class="topic-section animate-slideUp" style="animation-delay: {{ forloop.counter0|add:1 }}00ms;">
+                            <!-- Topic Header -->
+                            <div class="topic-header">
+                                <div class="topic-badge">
+                                    <span class="topic-number">{{ forloop.counter }}</span>
+                                    <span class="topic-difficulty {% if topic.difficulty_level == 'low' %}badge-success{% elif topic.difficulty_level == 'medium' %}badge-warning{% else %}badge-danger{% endif %}">
+                                        {{ topic.difficulty_level|title }}
+                                    </span>
+                                </div>
+                                <h2 class="topic-title">{{ topic.title }}</h2>
+                            </div>
+                            
+                            <!-- Topic Content -->
+                            {% if topic.content %}
+                                {% for content in topic.content %}
+                                <div class="content-block animate-fadeIn">
+                                    <!-- Explanation Section -->
+                                    {% if content.explanation %}
+                                    <div class="content-section">
+                                        <h3 class="section-title">
+                                            <span class="icon">📖</span>
+                                            {{ content.title }}
+                                        </h3>
+                                        <div class="explanation-text">
+                                            {{ content.explanation|linebreaks }}
+                                        </div>
+                                    </div>
+                                    {% endif %}
+                                    
+                                    <!-- Examples Section -->
+                                    {% if content.examples %}
+                                    <div class="content-section example-section">
+                                        <h3 class="section-title">
+                                            <span class="icon">💡</span>
+                                            Examples
+                                        </h3>
+                                        <div class="example-box">
+                                            <pre><code>{{ content.examples }}</code></pre>
+                                        </div>
+                                    </div>
+                                    {% endif %}
+                                    
+                                    <!-- Real World Use Section -->
+                                    {% if content.real_world_use %}
+                                    <div class="content-section real-world-section">
+                                        <h3 class="section-title">
+                                            <span class="icon">🌍</span>
+                                            Real-World Applications
+                                        </h3>
+                                        <div class="real-world-text">
+                                            {{ content.real_world_use|linebreaks }}
+                                        </div>
+                                    </div>
+                                    {% endif %}
+                                </div>
+                                {% endfor %}
+                            {% else %}
+                                <div class="content-block">
+                                    <p class="text-gray-600">Content for this topic is being prepared.</p>
+                                </div>
+                            {% endif %}
+                            
+                            <!-- Topic Navigation -->
+                            <div class="topic-navigation">
+                                {% if not forloop.first %}
+                                <button class="btn btn-outline topic-nav-btn" 
+                                        data-current="{{ forloop.counter }}" 
+                                        data-target="{{ forloop.counter|add:-1 }}">
+                                    ← Previous Topic
+                                </button>
+                                {% endif %}
+                                
+                                {% if not forloop.last %}
+                                <button class="btn btn-primary topic-nav-btn" 
+                                        data-current="{{ forloop.counter }}" 
+                                        data-target="{{ forloop.counter|add:1 }}">
+                                    Next Topic →
+                                </button>
+                                {% else %}
+                                <button class="btn btn-success" onclick="markCourseComplete()">
+                                    ✅ Complete Course
+                                </button>
+                                {% endif %}
+                            </div>
+                        </div>
+                        {% endfor %}
+                    {% else %}
+                        <!-- Default content if no topics in database -->
+                        <div class="content-block">
+                            <h3>🎯 Course Overview</h3>
+                            <p>{{ course_data.description }}</p>
+                            <p class="mt-2"><strong>Getting Started:</strong> Course content is being prepared. Please check back soon or contact your instructor.</p>
+                        </div>
+                    {% endif %}
+
+                    <div class="flex-between mt-4">
+                        <button class="btn btn-outline">← Previous Topic</button>
+                        <button class="btn btn-primary" onclick="showToast('Marking topic as complete...', 'success')">Mark as Complete →</button>
+                    </div>
+                </div>
+            </main>
+        </div>
+        {% else %}
+        <!-- AI Recommended Courses Section -->
+        {% if ai_recommended_courses %}
+        <div class="glass-card mb-4 animate-slideUp">
+            <div class="skill-mastery-header">
+                <div>
+                    <h2 class="mb-1">AI Recommended Courses</h2>
+                    <p class="text-gray-600">Personalized roadmap grouped by learning priority.</p>
+                </div>
+                <span class="skill-goal-chip">Goal: {{ student_goal }}</span>
+            </div>
+
+            {% for layer in ai_recommended_layers %}
+            <div class="priority-lane">
+                <div class="priority-lane-header">
+                    <span class="priority-pill">Priority {{ layer.priority }}</span>
+                    <span class="priority-count">{{ layer.courses|length }} course{{ layer.courses|length|pluralize }}</span>
+                </div>
+                <div class="grid grid-2">
+                    {% for course in ai_recommended_courses %}
+                        {% if course.priority == layer.priority %}
+                        <div class="course-card glass-card skill-card">
+                            <div class="flex-between mb-2">
+                                <h3>{{ course.title }}</h3>
+                                <span class="badge 
+                                    {% if course.level == 'low' %}badge-success
+                                    {% elif course.level == 'medium' %}badge-warning
+                                    {% else %}badge-danger{% endif %}">
+                                    {{ course.level|title }}
+                                </span>
+                            </div>
+                            <div class="skill-meta">
+                                <span class="chip">Priority {{ course.priority }}</span>
+                                <span class="chip">Mastery {{ course.mastery_level }}%</span>
+                            </div>
+                            <p class="text-gray-600 mb-3">{{ course.description|truncatechars:100 }}</p>
+                            
+                            <div class="mt-auto">
+                                <div class="flex-between mb-2">
+                                    <span class="text-sm font-semibold">Mastery Progress</span>
+                                    <span class="badge {% if course.mastery_level >= 80 %}badge-success
+                                                   {% elif course.mastery_level >= 50 %}badge-warning
+                                                   {% else %}badge-danger{% endif %}">
+                                        {{ course.mastery_level }}%
+                                    </span>
+                                </div>
+                                
+                                <div class="progress-track">
+                                    <div class="progress-fill" 
+                                         style="width: {{ course.mastery_level }}%;
+                                                background: {% if course.mastery_level >= 80 %}var(--gradient-success)
+                                                             {% elif course.mastery_level >= 50 %}var(--gradient-warning)
+                                                             {% else %}var(--gradient-danger){% endif %};">
+                                    </div>
+                                </div>
+                                
+                                {% if course.completed %}
+                                <button class="btn btn-success btn-sm w-100" disabled>✅ Completed</button>
+                                {% else %}
+                                <a href="{% url 'learning_course' course.course_id %}" class="btn btn-primary btn-sm w-100">Start Learning</a>
+                                {% endif %}
+                            </div>
+                        </div>
+                        {% endif %}
+                    {% endfor %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+
+        <!-- Mandatory Courses Section (Shown when no course is selected) -->
+        {% if teacher_assigned_courses %}
+        <div class="glass-card mb-4 animate-slideUp">
+            <h2 class="mb-3">📚 Mandatory Courses - Assigned by Teachers</h2>
+            <p class="text-gray-600 mb-4">Select a course to start learning</p>
+            
+            <div class="grid grid-2">
+                {% for course in teacher_assigned_courses %}
+                <div class="course-card glass-card">
+                    <h3>{{ course.title }}</h3>
+                    <p class="text-gray-600">{{ course.description|truncatechars:100 }}</p>
+                    
+                    <div class="mt-3">
+                        <div class="flex-between mb-2">
+                            <span class="badge {% if course.mastery_level >= 80 %}badge-success
+                                           {% elif course.mastery_level >= 50 %}badge-warning
+                                           {% else %}badge-danger{% endif %}">
+                                {{ course.mastery_level }}% Mastery
+                            </span>
+                        </div>
+                        
+                        <div class="progress-bar mb-3">
+                            <div class="progress-bar-fill" 
+                                 style="width: {{ course.mastery_level }}%;
+                                        background: {% if course.mastery_level >= 80 %}var(--gradient-success)
+                                                     {% elif course.mastery_level >= 50 %}var(--gradient-warning)
+                                                     {% else %}var(--gradient-danger){% endif %};">
+                            </div>
+                        </div>
+                        
+                        {% if course.completed %}
+                        <button class="btn btn-success btn-sm w-100" disabled>✅ Completed</button>
+                        {% else %}
+                        <a href="{% url 'learning_course' course.course_id %}" class="btn btn-primary btn-sm w-100">Start Learning</a>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+        {% endif %}
+    </div>
+
+{% endblock %}
+
+{% block extra_js %}
+{# Use Django's json_script to safely pass data to JavaScript #}
+{{ course_data|json_script:"course-data" }}
+
+<script>
+    // Parse Django data from JSON script tag
+    const courseDataElement = document.getElementById('course-data');
+    const courseData = courseDataElement ? JSON.parse(courseDataElement.textContent) : {};
+    
+    // Track completed topics
+    let completedTopics = new Set();
+    const totalTopics = courseData.topics ? courseData.topics.length : 0;
+    let currentTopic = 1;
+    
+    // Load completed topics from localStorage
+    function loadCompletedTopics() {
+        const courseId = courseData.course_id;
+        
+        // First, try to load from database (passed via template)
+        const savedFromDB = courseData.saved_completed_topics;
+        const savedProgress = courseData.saved_progress_percent;
+        
+        if (savedFromDB && savedFromDB.length > 0) {
+            // Use database progress
+            completedTopics = new Set(savedFromDB);
+            console.log('Loaded progress from database:', savedFromDB);
+        } else {
+            // Fallback to localStorage
+            const saved = localStorage.getItem(`course_${courseId}_completed`);
+            if (saved) {
+                completedTopics = new Set(JSON.parse(saved));
+                console.log('Loaded progress from localStorage');
+            }
+        }
+        
+        // Update UI for completed topics
+        completedTopics.forEach(topicNum => {
+            markTopicAsCompleted(topicNum);
+        });
+        
+        // Update progress bar with saved progress
+        if (savedProgress > 0) {
+            const progressPercent = savedProgress;
+            const progressBarFill = document.querySelector('.progress-bar-fill');
+            const progressText = document.querySelector('.progress-indicator span:last-child');
+            
+            if (progressBarFill) {
+                progressBarFill.style.width = `${progressPercent}%`;
+                progressBarFill.classList.remove('bg-success', 'bg-warning', 'bg-danger');
+                
+                if (progressPercent >= 80) {
+                    progressBarFill.classList.add('bg-success');
+                    progressBarFill.style.background = 'var(--gradient-success)';
+                } else if (progressPercent >= 50) {
+                    progressBarFill.classList.add('bg-warning');
+                    progressBarFill.style.background = 'var(--gradient-warning)';
+                } else {
+                    progressBarFill.classList.add('bg-danger');
+                    progressBarFill.style.background = 'var(--gradient-danger)';
+                }
+            }
+            
+            if (progressText) {
+                progressText.textContent = `${progressPercent}%`;
+            }
+        } else {
+            updateProgress();
+        }
+    }
+    
+    // Save completed topics to localStorage
+    function saveCompletedTopics() {
+        const courseId = courseData.course_id;
+        localStorage.setItem(`course_${courseId}_completed`, JSON.stringify([...completedTopics]));
+    }
+    
+    // Save progress to database
+    function saveProgressToDatabase() {
+        const courseId = courseData.course_id;
+        const progressPercent = totalTopics > 0 ? Math.round((completedTopics.size / totalTopics) * 100) : 0;
+        const masteryScore = progressPercent; // Same as progress for now
+        
+        fetch(`/update-course-progress/${courseId}/`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCookie('csrftoken')
+            },
+            body: JSON.stringify({
+                progress_percent: progressPercent,
+                mastery_score: masteryScore,
+                completed_topics: [...completedTopics]
+            })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                console.log('Progress saved to database:', data);
+            } else {
+                console.error('Failed to save progress:', data.message);
+            }
+        })
+        .catch(error => {
+            console.error('Error saving progress:', error);
+        });
+    }
+    
+    // Mark topic as completed in UI
+    function markTopicAsCompleted(topicNum) {
+        // Update sidebar
+        const topicItems = document.querySelectorAll('.topic-item');
+        if (topicItems[topicNum - 1]) {
+            topicItems[topicNum - 1].classList.add('completed');
+            topicItems[topicNum - 1].classList.remove('current');
+        }
+        
+        // Update topic section
+        const topicSections = document.querySelectorAll('.topic-section');
+        if (topicSections[topicNum - 1]) {
+            topicSections[topicNum - 1].classList.add('completed');
+        }
+    }
+    
+    // Update progress bar
+    function updateProgress() {
+        const completedCount = completedTopics.size;
+        const progressPercent = totalTopics > 0 ? Math.round((completedCount / totalTopics) * 100) : 0;
+        
+        // Update progress bar
+        const progressBarFill = document.querySelector('.progress-bar-fill');
+        const progressText = document.querySelector('.progress-indicator span:last-child');
+        
+        if (progressBarFill) {
+            progressBarFill.style.width = `${progressPercent}%`;
+            
+            // Remove all color classes first
+            progressBarFill.classList.remove('bg-success', 'bg-warning', 'bg-danger');
+            
+            // Add appropriate color class based on progress
+            if (progressPercent >= 80) {
+                progressBarFill.classList.add('bg-success');
+                progressBarFill.style.background = 'var(--gradient-success)';
+            } else if (progressPercent >= 50) {
+                progressBarFill.classList.add('bg-warning');
+                progressBarFill.style.background = 'var(--gradient-warning)';
+            } else {
+                progressBarFill.classList.add('bg-danger');
+                progressBarFill.style.background = 'var(--gradient-danger)';
+            }
+        }
+        
+        if (progressText) {
+            progressText.textContent = `${progressPercent}%`;
+        }
+    }
+    
+    // Mark current topic as complete and scroll to next/previous
+    function markCompleteAndScroll(currentNum, targetNum) {
+        // Mark current topic as completed
+        if (!completedTopics.has(currentNum)) {
+            completedTopics.add(currentNum);
+            markTopicAsCompleted(currentNum);
+            saveCompletedTopics();
+            updateProgress();
+            
+            // Save progress to database
+            saveProgressToDatabase();
+            
+            showToast(`✅ Topic ${currentNum} completed! Progress: ${completedTopics.size}/${totalTopics}`, 'success');
+        }
+        
+        // Scroll to target topic
+        currentTopic = targetNum;
+        scrollToTopic(targetNum);
+    }
+    
+    // Mark course as complete
+    function markCourseComplete() {
+        // Mark all topics as completed
+        for (let i = 1; i <= totalTopics; i++) {
+            if (!completedTopics.has(i)) {
+                completedTopics.add(i);
+                markTopicAsCompleted(i);
+            }
+        }
+        saveCompletedTopics();
+        updateProgress();
+        
+        // Save 100% progress to database
+        saveProgressToDatabase();
+        
+        showToast('🎉 Congratulations! Course completed!', 'success');
+    }
+</script>
+
+<script>
+    // Topic-specific functionality
+    function setDifficulty(level) {
+        const courseId = courseData.course_id || 0;
+        const isAiRecommended = courseData.is_ai_recommended || false;
+        
+        // Only allow level change for AI recommended courses
+        if (!isAiRecommended) {
+            showToast('Level filtering is only available for AI Recommended Courses', 'warning');
+            return;
+        }
+        
+        // Send AJAX request to update user's level
+        fetch(`/update-course-level/${courseId}/`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCookie('csrftoken')
+            },
+            body: JSON.stringify({ level: level })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                // Update UI
+                document.querySelectorAll('.difficulty-btn').forEach(btn => {
+                    btn.classList.remove('active');
+                    if (btn.dataset.level === level) {
+                        btn.classList.add('active');
+                    }
+                });
+                showToast(`Switched to ${level} mode`, 'success');
+                
+                // Reload page to show content for new level
+                setTimeout(() => {
+                    window.location.reload();
+                }, 1000);
+            } else {
+                showToast(data.message || 'Failed to update level', 'error');
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            showToast('Error updating level', 'error');
+        });
+    }
+    
+    // Helper function to get CSRF token
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+
+    function selectOption(element) {
+        const isCorrect = element.getAttribute('data-correct') === 'true';
+        
+        document.querySelectorAll('.quiz-option').forEach(opt => {
+            opt.classList.remove('selected', 'correct', 'incorrect');
+        });
+        
+        element.classList.add('selected');
+        
+        if (isCorrect) {
+            element.classList.add('correct');
+            showToast('✅ Correct! Great understanding!', 'success');
+        } else {
+            element.classList.add('incorrect');
+            showToast('❌ Not quite. Review the explanation above.', 'warning');
+        }
+    }
+
+    function explainLikeBeginner() {
+        showToast('Loading simplified explanation...', 'info');
+    }
+
+    // Topic navigation
+    document.addEventListener('DOMContentLoaded', function() {
+        // Load previously completed topics
+        loadCompletedTopics();
+        
+        // Handle topic item clicks in sidebar
+        document.querySelectorAll('.topic-item:not(.locked)').forEach(item => {
+            item.addEventListener('click', function() {
+                document.querySelectorAll('.topic-item').forEach(i => i.classList.remove('active'));
+                this.classList.add('active');
+                showToast(`Loading: ${this.textContent}`, 'info');
+            });
+        });
+        
+        // Handle topic navigation buttons (Previous/Next)
+        document.querySelectorAll('.topic-nav-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                const currentNum = parseInt(this.dataset.current);
+                const targetNum = parseInt(this.dataset.target);
+                markCompleteAndScroll(currentNum, targetNum);
+            });
+        });
+        
+        // Initialize study time tracking
+        initStudyTimeTracker();
+    });
+    
+    // Scroll to specific topic
+    function scrollToTopic(topicNumber) {
+        const topics = document.querySelectorAll('.topic-section');
+        if (topics[topicNumber - 1]) {
+            topics[topicNumber - 1].scrollIntoView({ 
+                behavior: 'smooth', 
+                block: 'start' 
+            });
+            showToast(`Navigated to Topic ${topicNumber}`, 'info');
+        }
+    }
+    
+    // ========================================
+    // Study Time Tracking System
+    // ========================================
+    
+    var studyTimeSeconds = 0;
+    var studyTimeInterval = null;
+    var saveInterval = null;
+    
+    function initStudyTimeTracker() {
+        // Only track for authenticated students
+        var isLoggedInStr = '{{ request.session.user_logged_in|yesno:"true,false" }}';
+        var isLoggedIn = (isLoggedInStr === 'true');
+        var userRole = '{{ request.session.user_role }}';
+        
+        if (!isLoggedIn || userRole !== 'student') {
+            console.log('Study time tracking disabled - not a student');
+            return;
+        }
+        
+        console.log('Study time tracking initialized');
+        
+        // Start timer
+        studyTimeInterval = setInterval(function() {
+            studyTimeSeconds++;
+            updateStudyTimeDisplay();
+        }, 1000);
+        
+        // Save to database every 60 seconds
+        saveInterval = setInterval(function() {
+            if (studyTimeSeconds >= 60) {
+                saveStudyTime();
+            }
+        }, 60000);
+        
+        // Save when user leaves the page
+        window.addEventListener('beforeunload', function() {
+            if (studyTimeSeconds > 0) {
+                saveStudyTime(true);
+            }
+        });
+        
+        // Also save when navigating away (for single-page behavior)
+        document.addEventListener('visibilitychange', function() {
+            if (document.visibilityState === 'hidden' && studyTimeSeconds > 0) {
+                saveStudyTime();
+            }
+        });
+    }
+    
+    function updateStudyTimeDisplay() {
+        // Update session stats if the element exists
+        var sessionStatsElement = document.querySelector('.session-stats-time');
+        if (sessionStatsElement) {
+            var minutes = Math.floor(studyTimeSeconds / 60);
+            sessionStatsElement.textContent = minutes + ' minute' + (minutes !== 1 ? 's' : '');
+        }
+    }
+    
+    function saveStudyTime(isBeforeUnload) {
+        isBeforeUnload = isBeforeUnload || false;
+        
+        if (studyTimeSeconds < 10) {
+            // Don't save if less than 10 seconds
+            return;
+        }
+        
+        var csrfToken = getCookie('csrftoken');
+        
+        if (isBeforeUnload) {
+            // Use sendBeacon for reliable delivery during page unload
+            var data = JSON.stringify({
+                duration_seconds: studyTimeSeconds
+            });
+            
+            if (navigator.sendBeacon) {
+                var blob = new Blob([data], { type: 'application/json' });
+                navigator.sendBeacon('{% url "track_study_time" %}', blob);
+            }
+        } else {
+            // Regular AJAX request
+            fetch('{% url "track_study_time" %}', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': csrfToken
+                },
+                body: JSON.stringify({
+                    duration_seconds: studyTimeSeconds
+                })
+            })
+            .then(function(response) { return response.json(); })
+            .then(function(data) {
+                if (data.success) {
+                    console.log('Study time saved: ' + studyTimeSeconds + ' seconds');
+                    // Reset counter after successful save
+                    studyTimeSeconds = 0;
+                } else {
+                    console.error('Failed to save study time:', data.message);
+                }
+            })
+            .catch(function(error) {
+                console.error('Error saving study time:', error);
+            });
+        }
+    }
+</script>
+{% endblock %}

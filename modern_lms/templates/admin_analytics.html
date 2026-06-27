@@ -1,0 +1,283 @@
+{% extends 'base_admin.html' %}
+{% load static %}
+
+{% block title %}System Analytics - Admin{% endblock %}
+
+{% block extra_css %}
+<style>
+    .analytics-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+        gap: 24px;
+    }
+    
+    .analytics-card {
+        background: #1F2937;
+        padding: 28px;
+        border-radius: 16px;
+        border: 1px solid rgba(249, 115, 22, 0.3);
+        color: white;
+    }
+    
+    .metric-large {
+        font-size: 3.5rem;
+        font-weight: 800;
+        background: var(--admin-accent-gradient);
+        -webkit-background-clip: text;
+        background-clip: text;
+        -webkit-text-fill-color: transparent;
+        margin: 16px 0;
+    }
+    
+    .topic-list {
+        list-style: none;
+        padding: 0;
+    }
+    
+    .topic-item {
+        padding: 16px;
+        background: rgba(255,255,255,0.05);
+        border-radius: 10px;
+        margin-bottom: 12px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+    
+    .struggle-rate {
+        padding: 8px 16px;
+        border-radius: 8px;
+        font-weight: 700;
+    }
+    
+    .rate-high {
+        background: rgba(239, 68, 68, 0.2);
+        color: #EF4444;
+    }
+    
+    .rate-medium {
+        background: rgba(245, 158, 11, 0.2);
+        color: #F59E0B;
+    }
+    
+    .rate-low {
+        background: rgba(16, 185, 129, 0.2);
+        color: #10B981;
+    }
+    
+    .prediction-panel {
+        background: linear-gradient(135deg, rgba(249, 115, 22, 0.1), rgba(239, 68, 68, 0.1));
+        padding: 24px;
+        border-radius: 12px;
+        border-left: 4px solid #F97316;
+        margin-bottom: 16px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="glass-card mb-4" style="background: #1F2937; color: white;">
+        <h1 style="background: var(--admin-accent-gradient); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;">
+            📊 System Analytics & AI Insights
+        </h1>
+        <p class="mt-2">Platform-wide performance and predictions</p>
+    </div>
+
+    <div class="analytics-grid">
+        <!-- Global Weak Topics -->
+        <div class="analytics-card">
+            <h2 class="mb-3">🔴 Most Difficult Topics</h2>
+            <p class="text-sm mb-4">Topics where students struggle the most</p>
+            
+            <ul class="topic-list">
+                <li class="topic-item">
+                    <div>
+                        <strong>Dynamic Programming</strong>
+                        <p class="text-sm">Advanced Algorithms</p>
+                    </div>
+                    <span class="struggle-rate rate-high">78% struggle</span>
+                </li>
+                <li class="topic-item">
+                    <div>
+                        <strong>Recursion</strong>
+                        <p class="text-sm">JavaScript Advanced</p>
+                    </div>
+                    <span class="struggle-rate rate-high">72% struggle</span>
+                </li>
+                <li class="topic-item">
+                    <div>
+                        <strong>Async/Await</strong>
+                        <p class="text-sm">JavaScript Promises</p>
+                    </div>
+                    <span class="struggle-rate rate-high">68% struggle</span>
+                </li>
+                <li class="topic-item">
+                    <div>
+                        <strong>Closures</strong>
+                        <p class="text-sm">JavaScript Fundamentals</p>
+                    </div>
+                    <span class="struggle-rate rate-medium">65% struggle</span>
+                </li>
+                <li class="topic-item">
+                    <div>
+                        <strong>State Management</strong>
+                        <p class="text-sm">React Advanced</p>
+                    </div>
+                    <span class="struggle-rate rate-medium">58% struggle</span>
+                </li>
+            </ul>
+        </div>
+
+        <!-- AI Insights Panel -->
+        <div class="analytics-card">
+            <h2 class="mb-3">🤖 AI System Insights</h2>
+            
+            <div class="prediction-panel">
+                <h4 class="mb-2">📉 Dropout Risk Prediction</h4>
+                <p class="metric-large" style="font-size: 2.5rem;">12%</p>
+                <p>of students at risk of dropping out in next 30 days</p>
+                <p class="text-sm mt-2">Based on: Low activity + declining performance + quiz failures</p>
+            </div>
+
+            <div class="prediction-panel" style="border-left-color: #10B981; background: linear-gradient(135deg, rgba(16, 185, 129, 0.1), rgba(6, 182, 212, 0.1));">
+                <h4 class="mb-2">✅ Learning Efficiency</h4>
+                <p class="metric-large" style="font-size: 2.5rem; background: linear-gradient(135deg, #10B981, #06B6D4); -webkit-background-clip: text; background-clip: text;">73%</p>
+                <p>average knowledge retention rate across platform</p>
+                <p class="text-sm mt-2">↑ 5% improvement from last month</p>
+            </div>
+
+            <div class="prediction-panel" style="border-left-color: #06B6D4; background: linear-gradient(135deg, rgba(6, 182, 212, 0.1), rgba(59, 130, 246, 0.1));">
+                <h4 class="mb-2">🎯 Course Completion Rate</h4>
+                <p class="metric-large" style="font-size: 2.5rem; background: linear-gradient(135deg, #06B6D4, #3B82F6); -webkit-background-clip: text; background-clip: text;">68%</p>
+                <p>of enrolled students complete their courses</p>
+                <p class="text-sm mt-2">Target: 75% by end of quarter</p>
+            </div>
+        </div>
+
+        <!-- Performance Trends -->
+        <div class="analytics-card">
+            <h2 class="mb-3">📈 Platform Performance Trends</h2>
+            <canvas id="platformTrendChart" width="500" height="300"></canvas>
+        </div>
+
+        <!-- User Engagement Stats -->
+        <div class="analytics-card">
+            <h2 class="mb-3">👥 User Engagement Metrics</h2>
+            
+            <div style="margin-bottom: 20px;">
+                <div class="flex-between mb-2">
+                    <span>Daily Active Users</span>
+                    <strong style="color: #10B981;">2,847</strong>
+                </div>
+                <div style="height: 8px; background: rgba(255,255,255,0.1); border-radius: 4px;">
+                    <div style="width: 54%; height: 100%; background: linear-gradient(90deg, #10B981, #06B6D4); border-radius: 4px;"></div>
+                </div>
+                <p class="text-sm mt-1">54% of total users</p>
+            </div>
+
+            <div style="margin-bottom: 20px;">
+                <div class="flex-between mb-2">
+                    <span>Weekly Active Users</span>
+                    <strong style="color: #06B6D4;">4,123</strong>
+                </div>
+                <div style="height: 8px; background: rgba(255,255,255,0.1); border-radius: 4px;">
+                    <div style="width: 79%; height: 100%; background: linear-gradient(90deg, #06B6D4, #3B82F6); border-radius: 4px;"></div>
+                </div>
+                <p class="text-sm mt-1">79% of total users</p>
+            </div>
+
+            <div style="margin-bottom: 20px;">
+                <div class="flex-between mb-2">
+                    <span>Avg Session Duration</span>
+                    <strong style="color: #F97316;">42 mins</strong>
+                </div>
+                <div style="height: 8px; background: rgba(255,255,255,0.1); border-radius: 4px;">
+                    <div style="width: 70%; height: 100%; background: linear-gradient(90deg, #F97316, #EF4444); border-radius: 4px;"></div>
+                </div>
+                <p class="text-sm mt-1">↑ 8 mins from last month</p>
+            </div>
+
+            <div>
+                <div class="flex-between mb-2">
+                    <span>Courses Completed This Month</span>
+                    <strong style="color: #10B981;">1,247</strong>
+                </div>
+                <div style="height: 8px; background: rgba(255,255,255,0.1); border-radius: 4px;">
+                    <div style="width: 62%; height: 100%; background: linear-gradient(90deg, #10B981, #059669); border-radius: 4px;"></div>
+                </div>
+                <p class="text-sm mt-1">↑ 15% from last month</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    function drawPlatformTrend() {
+        const canvas = document.getElementById('platformTrendChart');
+        if (!canvas) return;
+        
+        const ctx = canvas.getContext('2d');
+        const padding = 60;
+        const width = canvas.width - padding * 2;
+        const height = canvas.height - padding * 2;
+        
+        const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'];
+        const users = [3200, 3800, 4100, 4500, 4900, 5247];
+        
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        
+        // Grid
+        for (let i = 0; i <= 5; i++) {
+            const y = padding + (i / 5) * height;
+            ctx.beginPath();
+            ctx.moveTo(padding, y);
+            ctx.lineTo(canvas.width - padding, y);
+            ctx.strokeStyle = 'rgba(255,255,255,0.1)';
+            ctx.lineWidth = 1;
+            ctx.stroke();
+            
+            ctx.font = '12px Inter';
+            ctx.fillStyle = 'white';
+            ctx.textAlign = 'right';
+            ctx.fillText(Math.round(6000 - i * 1200), padding - 10, y + 5);
+        }
+        
+        // Line
+        ctx.beginPath();
+        months.forEach((month, index) => {
+            const x = padding + (index / (months.length - 1)) * width;
+            const y = padding + (1 - users[index] / 6000) * height;
+            
+            if (index === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+        });
+        ctx.strokeStyle = '#F97316';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+        
+        // Points & Labels
+        months.forEach((month, index) => {
+            const x = padding + (index / (months.length - 1)) * width;
+            const y = padding + (1 - users[index] / 6000) * height;
+            
+            ctx.beginPath();
+            ctx.arc(x, y, 6, 0, Math.PI * 2);
+            ctx.fillStyle = '#F97316';
+            ctx.fill();
+            ctx.strokeStyle = 'white';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            
+            ctx.font = '12px Inter';
+            ctx.fillStyle = 'white';
+            ctx.textAlign = 'center';
+            ctx.fillText(month, x, canvas.height - padding + 20);
+        });
+    }
+
+    window.addEventListener('load', drawPlatformTrend);
+</script>
+{% endblock %}

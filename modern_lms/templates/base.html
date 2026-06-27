@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}LearnSync AI{% endblock %}</title>
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar">
+        <div class="navbar-content">
+            <a href="{% url 'dashboard' %}" class="navbar-brand">
+                <span>LearnSync AI</span>
+            </a>
+            <ul class="navbar-menu">
+                <li><a href="{% url 'dashboard' %}" class="{% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">Dashboard</a></li>
+                <li><a href="{% url 'learning' %}" class="{% if request.resolver_match.url_name == 'learning' %}active{% endif %}">Learning</a></li>
+                <li><a href="{% url 'skills' %}" class="{% if request.resolver_match.url_name == 'skills' %}active{% endif %}">Skills</a></li>
+                <li><a href="{% url 'analytics' %}" class="{% if request.resolver_match.url_name == 'analytics' %}active{% endif %}">Analytics</a></li>
+                <li>
+                    <a href="{% url 'quiz' %}" class="{% if request.resolver_match.url_name == 'quiz' %}active{% endif %}" style="{% if has_unlocked_quizzes %}color: #EF4444; font-weight: 700;{% endif %}">
+                        Assessments
+                        {% if has_unlocked_quizzes %}
+                        <span style="display:inline-block; width:8px; height:8px; background:#EF4444; border-radius:50%; margin-left:6px; vertical-align:middle;"></span>
+                        {% endif %}
+                    </a>
+                </li>
+                <li><a href="{% url 'logout' %}" style="background: rgba(239, 68, 68, 0.15); color: #EF4444; border-radius: 8px; padding: 8px 14px;">Log Out</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    {% block content %}{% endblock %}
+
+    <!-- Toast Container -->
+    <div class="toast-container" id="toast-container"></div>
+
+    <script src="{% static 'js/main.js' %}?v=3"></script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

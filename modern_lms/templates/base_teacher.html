@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}LearnSync AI - Teacher{% endblock %}</title>
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    <link rel="stylesheet" href="{% static 'css/teacher.css' %}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    <!-- Teacher Navigation -->
+    <nav class="navbar teacher-navbar">
+        <div class="navbar-content">
+            <a href="{% url 'teacher_dashboard' %}" class="navbar-brand">
+                <span>Teacher Portal</span>
+            </a>
+            <ul class="navbar-menu">
+                <li><a href="{% url 'teacher_dashboard' %}" class="{% if request.resolver_match.url_name == 'teacher_dashboard' %}active{% endif %}">Dashboard</a></li>
+                <li><a href="{% url 'teacher_skill_progress' %}" class="{% if request.resolver_match.url_name == 'teacher_skill_progress' %}active{% endif %}">Skill Progress</a></li>
+                <li><a href="{% url 'teacher_at_risk' %}" class="{% if request.resolver_match.url_name == 'teacher_at_risk' %}active{% endif %}">At-Risk Students</a></li>
+                <li><a href="{% url 'teacher_course_creation' %}" class="{% if request.resolver_match.url_name == 'teacher_course_creation' %}active{% endif %}">Create Course</a></li>
+                <li><a href="{% url 'teacher_assignment_submissions' %}" class="{% if request.resolver_match.url_name == 'teacher_assignment_submissions' %}active{% endif %}">Submissions</a></li>
+                <li><a href="{% url 'logout' %}" style="background: rgba(239, 68, 68, 0.2); color: #FEE2E2; border-radius: 8px; padding: 8px 14px;">Log Out</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    {% block content %}{% endblock %}
+
+    <!-- Toast Container -->
+    <div class="toast-container" id="toast-container"></div>
+
+    <script src="{% static 'js/main.js' %}"></script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

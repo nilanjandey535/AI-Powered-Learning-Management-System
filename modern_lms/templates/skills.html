@@ -1,0 +1,381 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Skill & Career Path - LearnSync AI{% endblock %}
+
+{% block extra_css %}
+<style>
+        .goal-selector {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: var(--spacing-md);
+            margin-bottom: var(--spacing-xl);
+        }
+        
+        .goal-card {
+            padding: var(--spacing-lg);
+            background: white;
+            border: 3px solid #E5E7EB;
+            border-radius: var(--radius-lg);
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .goal-card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 8px 24px rgba(124, 58, 237, 0.2);
+        }
+        
+        .goal-card.selected {
+            border-color: var(--primary-purple);
+            background: linear-gradient(135deg, rgba(124, 58, 237, 0.1), rgba(30, 58, 138, 0.1));
+        }
+        
+        .goal-icon {
+            font-size: 3rem;
+            margin-bottom: var(--spacing-md);
+        }
+        
+        .skill-tree {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: var(--spacing-md);
+            margin: var(--spacing-xl) 0;
+        }
+        
+        .skill-node {
+            padding: var(--spacing-md);
+            background: white;
+            border-radius: var(--radius-md);
+            text-align: center;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            transition: all 0.3s ease;
+            position: relative;
+        }
+        
+        .skill-node:hover {
+            transform: scale(1.05);
+        }
+        
+        .skill-node.mastered {
+            border: 3px solid var(--success);
+            background: linear-gradient(135deg, rgba(16, 185, 129, 0.1), transparent);
+        }
+        
+        .skill-node.in-progress {
+            border: 3px solid var(--warning);
+            background: linear-gradient(135deg, rgba(245, 158, 11, 0.1), transparent);
+        }
+        
+        .skill-node.locked {
+            border: 3px solid #9CA3AF;
+            opacity: 0.6;
+        }
+        
+        .skill-icon {
+            font-size: 2.5rem;
+            margin-bottom: var(--spacing-sm);
+        }
+        
+        .radar-container {
+            background: white;
+            padding: var(--spacing-xl);
+            border-radius: var(--radius-lg);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            margin: var(--spacing-xl) 0;
+        }
+        
+        .skip-section {
+            background: linear-gradient(135deg, rgba(16, 185, 129, 0.1), rgba(59, 130, 246, 0.1));
+            padding: var(--spacing-lg);
+            border-radius: var(--radius-lg);
+            margin: var(--spacing-xl) 0;
+            border-left: 4px solid var(--success);
+        }
+        
+        .roadmap {
+            position: relative;
+            padding: var(--spacing-xl) 0;
+        }
+        
+        .roadmap-step {
+            display: flex;
+            align-items: center;
+            margin-bottom: var(--spacing-lg);
+            padding: var(--spacing-md);
+            background: white;
+            border-radius: var(--radius-md);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        }
+        
+        .roadmap-number {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background: var(--gradient-primary);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-right: var(--spacing-md);
+        }
+        
+        .badge-pending {
+            background: rgba(107, 114, 128, 0.1);
+            color: #6B7280;
+        }
+        
+        .badge-active {
+            background: rgba(59, 130, 246, 0.1);
+            color: #3B82F6;
+        }
+
+        .roadmap-step.pending {
+            opacity: 0.6;
+            filter: grayscale(1);
+        }
+</style>
+{% endblock %}
+
+{% block content %}
+
+    <!-- Main Content -->
+    <div class="container">
+        {% if has_goal %}
+        <!-- Current Goal Management Section -->
+        <div class="glass-card mb-4 animate-slideUp">
+            <h2 class="mb-2">🎯 Current Career Goal</h2>
+            <p class="text-gray-600 mb-3">You can change your goal to regenerate roadmap, or remove it anytime.</p>
+            <div class="mb-3">
+                <span class="badge badge-success" style="font-size: 0.95rem; padding: 10px 14px;">Current: {{ student_goal }}</span>
+            </div>
+
+            <form method="POST" action="{% url 'skills' %}" class="goal-form mb-2">
+                {% csrf_token %}
+                <div style="display: flex; gap: 10px; margin-bottom: 12px;">
+                    <input type="text" name="goal" class="form-input"
+                           placeholder="Change goal (e.g. Cloud Engineer, Data Scientist)"
+                           required
+                           style="flex: 1; padding: 14px; border: 2px solid #E5E7EB; border-radius: 12px;">
+                    <button type="submit" class="btn btn-primary" style="padding: 0 22px;">Change Goal</button>
+                </div>
+            </form>
+
+            <form method="POST" action="{% url 'skills' %}">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="remove_goal">
+                <button type="submit" class="btn btn-outline" style="border-color:#ef4444;color:#ef4444;">Remove Current Goal</button>
+            </form>
+        </div>
+        {% else %}
+        <!-- Goal Selection Section -->
+        <div class="glass-card mb-4 animate-slideUp">
+            <h2 class="mb-3">🎯 Your Career Goal</h2>
+            <p class="text-gray-600 mb-4">Set your goal to get AI-powered course recommendations tailored to your career path.</p>
+            
+            <form method="POST" action="{% url 'skills' %}" class="goal-form">
+                {% csrf_token %}
+                <div style="display: flex; gap: 10px; margin-bottom: 20px;">
+                    <input type="text" name="goal" class="form-input" 
+                           placeholder="e.g. Full Stack Developer, Data Scientist, UI/UX Designer" 
+                           value="{{ student_goal|default:'' }}" required
+                           style="flex: 1; padding: 14px; border: 2px solid #E5E7EB; border-radius: 12px;">
+                    <button type="submit" class="btn btn-primary" style="padding: 0 30px;">Generate Roadmap</button>
+                </div>
+            </form>
+
+            <div class="goal-selector">
+                <div class="goal-card {% if student_goal == 'Full Stack Developer' %}selected{% endif %}" onclick="quickSetGoal('Full Stack Developer')">
+                    <div class="goal-icon">💻</div>
+                    <h3>Full Stack Developer</h3>
+                    <p class="text-sm">Web apps from front to back</p>
+                </div>
+                <div class="goal-card {% if student_goal == 'Data Scientist' %}selected{% endif %}" onclick="quickSetGoal('Data Scientist')">
+                    <div class="goal-icon">📊</div>
+                    <h3>Data Scientist</h3>
+                    <p class="text-sm">Insights from complex data</p>
+                </div>
+                <div class="goal-card {% if student_goal == 'UI/UX Designer' %}selected{% endif %}" onclick="quickSetGoal('UI/UX Designer')">
+                    <div class="goal-icon">🎨</div>
+                    <h3>UI/UX Designer</h3>
+                    <p class="text-sm">Beautiful user experiences</p>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Skill Radar Chart -->
+        <div class="radar-container animate-slideUp">
+            <h2 class="text-center mb-3">📈 Your Skill Profile</h2>
+            <div class="radar-chart">
+                <canvas id="radarChart" width="500" height="500"></canvas>
+            </div>
+        </div>
+
+        <!-- Skip What You Know -->
+        {% if mastered_skills %}
+        <div class="skip-section animate-slideUp">
+            <h2 class="mb-2">Skip What You Already Know</h2>
+            <p class="mb-3">Based on your current skills, you can skip these topics and save time:</p>
+            <div class="flex-gap">
+                {% for skill in mastered_skills %}
+                <span class="badge badge-success">✔ {{ skill }}</span>
+                {% endfor %}
+            </div>
+            <button class="btn btn-success mt-3" onclick="showToast('Skipping mastered topics...', 'success')">
+                Skip & Continue to New Topics
+            </button>
+        </div>
+        {% endif %}
+
+        <!-- Learning Roadmap -->
+        <div class="glass-card animate-slideUp">
+            <h2 class="mb-3">Your Learning Roadmap</h2>
+            <div class="roadmap">
+            {% for step in roadmap %}
+            <div class="roadmap-step {{ step.status_class }}">
+                <div class="roadmap-number">{{ step.number }}</div>
+                <div class="roadmap-content">
+                        <h3>{{ step.title }}</h3>
+                        <p class="text-sm">{{ step.description }}</p>
+                        <span class="badge badge-{{ step.status_class }} mt-2">{{ step.status }}</span>
+                    </div>
+                </div>
+                {% empty %}
+                <div class="text-center py-4">
+                    <p class="text-gray-600">Start learning to generate your personalized roadmap.</p>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div class="toast-container" id="toast-container"></div>
+
+    {# Use Django's json_script to safely pass data to JavaScript #}
+    {{ radar_labels|json_script:"radar-labels" }}
+    {{ radar_values|json_script:"radar-values" }}
+
+    <script src="{% static 'js/main.js' %}"></script>
+    <script>
+        // Parse Django data
+        const radarLabels = JSON.parse(document.getElementById('radar-labels').textContent);
+        const radarValues = JSON.parse(document.getElementById('radar-values').textContent);
+
+        function quickSetGoal(goal) {
+            const input = document.querySelector('input[name="goal"]');
+            input.value = goal;
+            // Optionally submit automatically
+            // input.closest('form').submit();
+            
+            // Visual feedback
+            document.querySelectorAll('.goal-card').forEach(card => {
+                if (card.querySelector('h3').textContent === goal) {
+                    card.classList.add('selected');
+                } else {
+                    card.classList.remove('selected');
+                }
+            });
+            showToast(`Selected: ${goal}. Click 'Update Roadmap' to confirm.`, 'info');
+        }
+
+        // Draw Radar Chart
+        function drawRadarChart() {
+            const canvas = document.getElementById('radarChart');
+            if (!canvas) return;
+            
+            const ctx = canvas.getContext('2d');
+            const centerX = canvas.width / 2;
+            const centerY = canvas.height / 2;
+            const radius = 180;
+            
+            // Dynamic skills data from Django
+            const skills = radarLabels;
+            const values = radarValues;
+            const numSkills = skills.length;
+            const angleStep = (Math.PI * 2) / numSkills;
+            
+            // Clear canvas
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // Draw concentric circles
+            for (let i = 1; i <= 5; i++) {
+                ctx.beginPath();
+                ctx.arc(centerX, centerY, (radius / 5) * i, 0, Math.PI * 2);
+                ctx.strokeStyle = '#E5E7EB';
+                ctx.lineWidth = 1;
+                ctx.stroke();
+            }
+            
+            // Draw axes
+            for (let i = 0; i < numSkills; i++) {
+                const angle = i * angleStep - Math.PI / 2;
+                const x = centerX + Math.cos(angle) * radius;
+                const y = centerY + Math.sin(angle) * radius;
+                
+                ctx.beginPath();
+                ctx.moveTo(centerX, centerY);
+                ctx.lineTo(x, y);
+                ctx.strokeStyle = '#E5E7EB';
+                ctx.lineWidth = 1;
+                ctx.stroke();
+                
+                // Draw labels (truncate if too long)
+                const labelText = skills[i].length > 15 ? skills[i].substring(0, 12) + '...' : skills[i];
+                const labelX = centerX + Math.cos(angle) * (radius + 40);
+                const labelY = centerY + Math.sin(angle) * (radius + 40);
+                ctx.font = 'bold 12px Inter';
+                ctx.fillStyle = '#4B5563';
+                ctx.textAlign = 'center';
+                ctx.fillText(labelText, labelX, labelY);
+            }
+            
+            // Draw skill polygon
+            if (numSkills > 0) {
+                ctx.beginPath();
+                for (let i = 0; i < numSkills; i++) {
+                    const angle = i * angleStep - Math.PI / 2;
+                    const value = Math.max(0.05, values[i]) * radius; // Minimum size for visibility
+                    const x = centerX + Math.cos(angle) * value;
+                    const y = centerY + Math.sin(angle) * value;
+                    
+                    if (i === 0) {
+                        ctx.moveTo(x, y);
+                    } else {
+                        ctx.lineTo(x, y);
+                    }
+                }
+                ctx.closePath();
+                ctx.fillStyle = 'rgba(124, 58, 237, 0.2)';
+                ctx.fill();
+                ctx.strokeStyle = '#7C3AED';
+                ctx.lineWidth = 3;
+                ctx.stroke();
+                
+                // Draw points
+                for (let i = 0; i < numSkills; i++) {
+                    const angle = i * angleStep - Math.PI / 2;
+                    const value = Math.max(0.05, values[i]) * radius;
+                    const x = centerX + Math.cos(angle) * value;
+                    const y = centerY + Math.sin(angle) * value;
+                    
+                    ctx.beginPath();
+                    ctx.arc(x, y, 6, 0, Math.PI * 2);
+                    ctx.fillStyle = '#7C3AED';
+                    ctx.fill();
+                    ctx.strokeStyle = 'white';
+                    ctx.lineWidth = 2;
+                    ctx.stroke();
+                }
+            }
+        }
+
+        // Draw chart on load
+        window.addEventListener('load', drawRadarChart);
+    </script>
+
+{% endblock %}

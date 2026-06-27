@@ -1,0 +1,154 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}LearnSync AI - {{ exam.title }}{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="glass-card animate-slideUp">
+        <div class="mb-4">
+            <h1 class="text-gradient mb-2">{{ exam.title }}</h1>
+            <p class="text-gray-600">{{ exam.description }}</p>
+            <div class="flex-between mt-3">
+                <div class="flex-gap">
+                    <span class="badge 
+                        {% if exam.level == 'low' %}badge-success
+                        {% elif exam.level == 'medium' %}badge-warning
+                        {% else %}badge-danger{% endif %}">
+                        {{ exam.level|title }} Level
+                    </span>
+                    <span class="badge badge-info">Passing Score: {{ exam.passing_score }}%</span>
+                    <span class="badge badge-info">{{ questions.count }} Questions</span>
+                </div>
+            </div>
+        </div>
+
+        <form method="POST" action="{% url 'take_exam' exam.exam_id %}" id="exam-form" data-total-questions="{{ questions.count }}">
+            {% csrf_token %}
+            
+            {% for question in questions %}
+            <div class="question-card glass-card mb-4 animate-slideUp">
+                <h3 class="mb-3">Question {{ forloop.counter }}</h3>
+                <p class="text-lg mb-4">{{ question.question_text }}</p>
+                
+                <div class="options-grid">
+                    <label class="option-label">
+                        <input type="radio" name="question_{{ question.question_id }}" value="A" required>
+                        <span class="option-text">A. {{ question.option_a }}</span>
+                    </label>
+                    
+                    <label class="option-label">
+                        <input type="radio" name="question_{{ question.question_id }}" value="B">
+                        <span class="option-text">B. {{ question.option_b }}</span>
+                    </label>
+                    
+                    <label class="option-label">
+                        <input type="radio" name="question_{{ question.question_id }}" value="C">
+                        <span class="option-text">C. {{ question.option_c }}</span>
+                    </label>
+                    
+                    <label class="option-label">
+                        <input type="radio" name="question_{{ question.question_id }}" value="D">
+                        <span class="option-text">D. {{ question.option_d }}</span>
+                    </label>
+                </div>
+                
+                <p class="text-sm text-gray-600 mt-2">Points: {{ question.points }}</p>
+            </div>
+            {% endfor %}
+            
+            <div class="flex-between mt-4">
+                <a href="{% url 'dashboard' %}" class="btn btn-outline">Cancel</a>
+                <button type="submit" class="btn btn-primary">Submit Exam</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<style>
+    .question-card {
+        padding: 2rem;
+        border-left: 4px solid var(--primary-color);
+    }
+    
+    .options-grid {
+        display: grid;
+        gap: 1rem;
+        margin-top: 1rem;
+    }
+    
+    .option-label {
+        display: flex;
+        align-items: center;
+        padding: 1rem;
+        background: rgba(255, 255, 255, 0.5);
+        border: 2px solid transparent;
+        border-radius: 8px;
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+    
+    .option-label:hover {
+        background: rgba(99, 102, 241, 0.1);
+        border-color: var(--primary-color);
+        transform: translateX(5px);
+    }
+    
+    .option-label input[type="radio"] {
+        margin-right: 1rem;
+        width: 20px;
+        height: 20px;
+        cursor: pointer;
+    }
+    
+    .option-label input[type="radio"]:checked + .option-text {
+        font-weight: 600;
+        color: var(--primary-color);
+    }
+    
+    .option-label:has(input:checked) {
+        background: rgba(99, 102, 241, 0.15);
+        border-color: var(--primary-color);
+    }
+    
+    .option-text {
+        flex: 1;
+        font-size: 1rem;
+    }
+    
+    #exam-form button[type="submit"] {
+        padding: 1rem 3rem;
+        font-size: 1.1rem;
+    }
+</style>
+
+<script>
+    // Get total questions count from form data attribute
+    const totalQuestions = parseInt(document.getElementById('exam-form').dataset.totalQuestions);
+    
+    // Prevent accidental navigation during exam
+    window.addEventListener('beforeunload', function(e) {
+        const form = document.getElementById('exam-form');
+        const formData = new FormData(form);
+        if (formData.entries().next().value) {
+            e.preventDefault();
+            e.returnValue = '';
+        }
+    });
+    
+    // Show confirmation before submitting
+    document.getElementById('exam-form').addEventListener('submit', function(e) {
+        const answered = document.querySelectorAll('input[type="radio"]:checked').length;
+        
+        if (answered < totalQuestions) {
+            if (!confirm(`You have answered ${answered} out of ${totalQuestions} questions. Are you sure you want to submit?`)) {
+                e.preventDefault();
+            }
+        } else {
+            if (!confirm('Are you sure you want to submit your exam?')) {
+                e.preventDefault();
+            }
+        }
+    });
+</script>
+{% endblock %}

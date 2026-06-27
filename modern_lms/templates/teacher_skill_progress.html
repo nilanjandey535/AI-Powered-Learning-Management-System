@@ -1,0 +1,639 @@
+{% extends 'base_teacher.html' %}
+{% load static %}
+
+{% block title %}Track Skill Progress - Teacher{% endblock %}
+
+{% block extra_css %}
+<style>
+    .skill-progress-layout {
+        display: grid;
+        grid-template-columns: 300px 1fr 350px;
+        gap: 24px;
+        min-height: calc(100vh - 100px);
+    }
+    
+    .student-list-panel {
+        background: white;
+        padding: 20px;
+        border-radius: 16px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        height: fit-content;
+    }
+    
+    .student-search {
+        width: 100%;
+        padding: 12px;
+        border: 2px solid #E5E7EB;
+        border-radius: 10px;
+        margin-bottom: 16px;
+    }
+    
+    .student-item {
+        padding: 14px;
+        border-radius: 10px;
+        margin-bottom: 10px;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        background: #F9FAFB;
+    }
+    
+    .student-item:hover, .student-item.active {
+        background: var(--teacher-light);
+        border-left: 4px solid var(--teacher-primary);
+    }
+    
+    .skill-breakdown-panel {
+        background: white;
+        padding: 30px;
+        border-radius: 16px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    }
+    
+    .skill-bar-item {
+        margin-bottom: 24px;
+    }
+    
+    .skill-bar-header {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 8px;
+    }
+    
+    .skill-bar {
+        height: 12px;
+        background: #E5E7EB;
+        border-radius: 6px;
+        overflow: hidden;
+    }
+    
+    .skill-bar-fill {
+        height: 100%;
+        border-radius: 6px;
+        transition: width 1s ease;
+    }
+    
+    .ai-insights-panel {
+        background: white;
+        padding: 20px;
+        border-radius: 16px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        height: fit-content;
+    }
+    
+    .insight-card {
+        padding: 16px;
+        background: linear-gradient(135deg, rgba(5, 150, 105, 0.05), rgba(6, 182, 212, 0.05));
+        border-left: 4px solid var(--teacher-primary);
+        border-radius: 10px;
+        margin-bottom: 12px;
+    }
+    
+    .student-profile {
+        text-align: center;
+        padding: 20px;
+        background: linear-gradient(135deg, var(--teacher-light), var(--teacher-accent));
+        border-radius: 12px;
+        margin-bottom: 20px;
+    }
+    
+    .profile-avatar {
+        width: 80px;
+        height: 80px;
+        border-radius: 50%;
+        background: var(--teacher-gradient);
+        color: white;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 2rem;
+        margin: 0 auto 12px;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="glass-card mb-4">
+        <h1 style="background: var(--teacher-gradient); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;">
+            Track Student Skill Progress
+        </h1>
+        <p class="mt-2">Deep analytics for individual student performance</p>
+    </div>
+
+    <div class="skill-progress-layout">
+        <!-- Left: Student List -->
+        <div class="student-list-panel">
+            <h3 class="mb-3">👥 Students</h3>
+            <input type="text" class="student-search" placeholder="Search student..." id="studentSearch">
+            <div id="studentList">
+                {% for student in students %}
+                <div class="student-item {% if forloop.first %}active{% endif %}" 
+                     onclick="selectStudent(this, '{{ student.student_id }}')">
+                    <strong>{{ student.student_name }}</strong>
+                    <div class="text-sm mt-1">
+                        Overall: {{ student.overall_performance|floatformat:0 }}%
+                        {% if student.risk_level == 'high' %}
+                            🔴
+                        {% elif student.risk_level == 'medium' %}
+                            ⚠️
+                        {% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Center: Skill Breakdown -->
+        <div class="skill-breakdown-panel">
+            <h2 class="mb-2" id="selectedStudentName">{{ students.0.student_name }}</h2>
+            <p class="text-sm mb-4">Skill Mastery Breakdown</p>
+
+            <div id="skillBreakdownContainer">
+                {% for student in students %}
+                <div id="skills-{{ student.student_id }}" class="skill-breakdown-content" style="{% if not forloop.first %}display: none;{% endif %}">
+                    {% for skill in student.skill_breakdown %}
+                    <div class="skill-bar-item">
+                        <div class="skill-bar-header">
+                            <span>{{ skill.name }}</span>
+                            {% if skill.status == 'mastered' %}
+                            <span class="badge" style="background: rgba(5, 150, 105, 0.1); color: #059669;">{{ skill.score }}% {{ skill.icon }}</span>
+                            {% elif skill.status == 'in-progress' %}
+                            <span class="badge" style="background: rgba(245, 158, 11, 0.1); color: #D97706;">{{ skill.score }}% {{ skill.icon }}</span>
+                            {% else %}
+                            <span class="badge" style="background: rgba(239, 68, 68, 0.1); color: #DC2626;">{{ skill.score }}% {{ skill.icon }}</span>
+                            {% endif %}
+                        </div>
+                        <div class="skill-bar">
+                            {% if skill.status == 'mastered' %}
+                            <div class="skill-bar-fill" style="width: {{ skill.score }}%; background: var(--teacher-gradient);"></div>
+                            {% elif skill.status == 'in-progress' %}
+                            <div class="skill-bar-fill" style="width: {{ skill.score }}%; background: linear-gradient(135deg, #F59E0B, #D97706);"></div>
+                            {% else %}
+                            <div class="skill-bar-fill" style="width: {{ skill.score }}%; background: linear-gradient(135deg, #EF4444, #DC2626);"></div>
+                            {% endif %}
+                        </div>
+                        
+                        <!-- Topic Metrics -->
+                        <div class="mt-2 pl-2" style="border-left: 2px solid #E5E7EB; font-size: 0.85rem; color: #6B7280;">
+                            <div class="d-flex justify-content-between mb-1">
+                                <span>Course Progress</span>
+                                <span class="font-semibold">{{ skill.metrics.course_progress|default:0|floatformat:0 }}%</span>
+                            </div>
+                            
+                            <div class="d-flex justify-content-between mb-1">
+                                <span>Assessment Performance</span>
+                                <span class="font-semibold">
+                                    {% if skill.metrics.assessment_score is not None %}
+                                        {{ skill.metrics.assessment_score|floatformat:0 }}%
+                                    {% else %}
+                                        <span class="text-xs italic text-gray-400">Unavailable</span>
+                                    {% endif %}
+                                </span>
+                            </div>
+                            
+                            <div class="d-flex justify-content-between">
+                                <span>Quiz Score</span>
+                                <span class="font-semibold">
+                                    {% if skill.metrics.quiz_score is not None %}
+                                        {{ skill.metrics.quiz_score|floatformat:0 }}%
+                                    {% else %}
+                                        <span class="text-xs italic text-gray-400">Unavailable</span>
+                                    {% endif %}
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+
+                    <div class="mt-4">
+                        <canvas id="skillRadarChart-{{ student.student_id }}" width="500" height="400" 
+                                data-skills='{% for skill in student.skill_breakdown %}{{ skill.name }}{% if not forloop.last %},{% endif %}{% endfor %}'
+                                data-scores='{% for skill in student.skill_breakdown %}{{ skill.score }}{% if not forloop.last %},{% endif %}{% endfor %}'
+                                style="{% if not forloop.first %}display: none;{% endif %}"></canvas>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Right: AI Insights -->
+        <div class="ai-insights-panel">
+            <div class="student-profile" id="studentProfileSection">
+                <div class="profile-avatar" id="profileAvatar">{{ students.0.student_name|slice:":2"|upper }}</div>
+                <h3 id="profileName">{{ students.0.student_name }}</h3>
+                <p class="text-sm">Student ID: {{ students.0.student_id }}</p>
+                <div class="mt-2">
+                    {% if students.0.risk_level == 'high' %}
+                    <span class="badge" style="background: rgba(239, 68, 68, 0.1); color: #DC2626;">High Risk 🔴</span>
+                    {% elif students.0.risk_level == 'medium' %}
+                    <span class="badge" style="background: rgba(245, 158, 11, 0.1); color: #D97706;">Medium Risk ⚠️</span>
+                    {% else %}
+                    <span class="badge" style="background: rgba(5, 150, 105, 0.1); color: #059669;">Low Risk ✅</span>
+                    {% endif %}
+                </div>
+            </div>
+
+            <h4 class="mt-4 mb-2"> Recommended Actions</h4>
+            <button class="btn" style="width: 100%; background: var(--teacher-gradient); color: white; margin-bottom: 8px;" onclick="openAssignPracticeModal()">
+                Assign Practice Problems
+            </button>
+            <button class="btn" style="width: 100%; background: var(--teacher-gradient); color: white; margin-bottom: 8px;" onclick="openScheduleSessionModal()">
+                Schedule 1:1 Session
+            </button>
+            <button class="btn" style="width: 100%; background: var(--teacher-gradient); color: white;" onclick="openSendResourcesModal()">
+                Send Learning Resources
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Assign Practice Modal -->
+<div id="assignPracticeModal" style="display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 10000; align-items: center; justify-content: center;">
+    <div style="background: white; padding: 32px; border-radius: 16px; max-width: 500px; width: 90%; max-height: 80vh; overflow-y: auto;">
+        <h2 style="margin-bottom: 20px; color: var(--teacher-primary);">📝 Assign Practice Problems</h2>
+        <p class="text-sm mb-3" id="assignPracticeStudentName">Student: --</p>
+        
+        <div style="margin-bottom: 16px;">
+            <label style="display: block; margin-bottom: 8px; font-weight: 600;">Select Topic:</label>
+            <select id="practiceTopic" style="width: 100%; padding: 12px; border: 2px solid #E5E7EB; border-radius: 8px;">
+                <option value="syntax">Syntax & Variables</option>
+                <option value="datatypes">Data Types & Operators</option>
+                <option value="controlflow">Control Flow (if/else, loops)</option>
+                <option value="functions">Functions & Modules</option>
+                <option value="collections">Lists, Tuples & Dictionaries</option>
+                <option value="filehandling">File Handling</option>
+                <option value="errorhandling">Error Handling (try/except)</option>
+                <option value="oop">Basic OOP (Classes & Objects)</option>
+            </select>
+        </div>
+        
+        <div style="margin-bottom: 16px;">
+            <label style="display: block; margin-bottom: 8px; font-weight: 600;">Difficulty Level:</label>
+            <select id="practiceDifficulty" style="width: 100%; padding: 12px; border: 2px solid #E5E7EB; border-radius: 8px;">
+                <option value="beginner">Beginner</option>
+                <option value="intermediate">Intermediate</option>
+                <option value="advanced">Advanced</option>
+            </select>
+        </div>
+        
+        <div style="margin-bottom: 16px;">
+            <label style="display: block; margin-bottom: 8px; font-weight: 600;">Number of Problems:</label>
+            <input type="number" id="practiceCount" value="10" min="5" max="50" style="width: 100%; padding: 12px; border: 2px solid #E5E7EB; border-radius: 8px;">
+        </div>
+        
+        <div style="display: flex; gap: 12px;">
+            <button onclick="submitAssignPractice()" class="btn" style="flex: 1; background: var(--teacher-gradient); color: white;">Assign</button>
+            <button onclick="closeModal('assignPracticeModal')" class="btn" style="flex: 1; background: #E5E7EB; color: #374151;">Cancel</button>
+        </div>
+    </div>
+</div>
+
+<!-- Schedule Session Modal -->
+<div id="scheduleSessionModal" style="display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 10000; align-items: center; justify-content: center;">
+    <div style="background: white; padding: 32px; border-radius: 16px; max-width: 500px; width: 90%;">
+        <h2 style="margin-bottom: 20px; color: var(--teacher-primary);">📅 Schedule 1:1 Session</h2>
+        <p class="text-sm mb-3" id="scheduleSessionStudentName">Student: --</p>
+        
+        <div style="margin-bottom: 16px;">
+            <label style="display: block; margin-bottom: 8px; font-weight: 600;">Date:</label>
+            <input type="date" id="sessionDate" style="width: 100%; padding: 12px; border: 2px solid #E5E7EB; border-radius: 8px;">
+        </div>
+        
+        <div style="margin-bottom: 16px;">
+            <label style="display: block; margin-bottom: 8px; font-weight: 600;">Time:</label>
+            <input type="time" id="sessionTime" style="width: 100%; padding: 12px; border: 2px solid #E5E7EB; border-radius: 8px;">
+        </div>
+        
+        <div style="margin-bottom: 16px;">
+            <label style="display: block; margin-bottom: 8px; font-weight: 600;">Session Focus:</label>
+            <textarea id="sessionFocus" rows="3" placeholder="e.g., Review weak topics, Practice problems..." style="width: 100%; padding: 12px; border: 2px solid #E5E7EB; border-radius: 8px;"></textarea>
+        </div>
+        
+        <div style="display: flex; gap: 12px;">
+            <button onclick="submitScheduleSession()" class="btn" style="flex: 1; background: var(--teacher-gradient); color: white;">Schedule</button>
+            <button onclick="closeModal('scheduleSessionModal')" class="btn" style="flex: 1; background: #E5E7EB; color: #374151;">Cancel</button>
+        </div>
+    </div>
+</div>
+
+<!-- Send Resources Modal -->
+<div id="sendResourcesModal" style="display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 10000; align-items: center; justify-content: center;">
+    <div style="background: white; padding: 32px; border-radius: 16px; max-width: 500px; width: 90%;">
+        <h2 style="margin-bottom: 20px; color: var(--teacher-primary);">📚 Send Learning Resources</h2>
+        <p class="text-sm mb-3" id="sendResourcesStudentName">Student: --</p>
+        
+        <div style="margin-bottom: 16px;">
+            <label style="display: block; margin-bottom: 8px; font-weight: 600;">Resource Type:</label>
+            <select id="resourceType" style="width: 100%; padding: 12px; border: 2px solid #E5E7EB; border-radius: 8px;">
+                <option value="video">Video Tutorial</option>
+                <option value="article">Article/Blog Post</option>
+                <option value="exercise">Practice Exercise</option>
+                <option value="documentation">Official Documentation</option>
+            </select>
+        </div>
+        
+        <div style="margin-bottom: 16px;">
+            <label style="display: block; margin-bottom: 8px; font-weight: 600;">Topic:</label>
+            <select id="resourceTopic" style="width: 100%; padding: 12px; border: 2px solid #E5E7EB; border-radius: 8px;">
+                <option value="syntax">Syntax & Variables</option>
+                <option value="datatypes">Data Types & Operators</option>
+                <option value="controlflow">Control Flow</option>
+                <option value="functions">Functions & Modules</option>
+                <option value="collections">Collections</option>
+                <option value="filehandling">File Handling</option>
+                <option value="errorhandling">Error Handling</option>
+                <option value="oop">OOP Concepts</option>
+            </select>
+        </div>
+        
+        <div style="margin-bottom: 16px;">
+            <label style="display: block; margin-bottom: 8px; font-weight: 600;">Additional Notes:</label>
+            <textarea id="resourceNotes" rows="3" placeholder="Any specific instructions..." style="width: 100%; padding: 12px; border: 2px solid #E5E7EB; border-radius: 8px;"></textarea>
+        </div>
+        
+        <div style="display: flex; gap: 12px;">
+            <button onclick="submitSendResources()" class="btn" style="flex: 1; background: var(--teacher-gradient); color: white;">Send</button>
+            <button onclick="closeModal('sendResourcesModal')" class="btn" style="flex: 1; background: #E5E7EB; color: #374151;">Cancel</button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Store student data globally
+    const studentsData = {{ students_json|safe }};
+    let currentStudentId = studentsData.length > 0 ? studentsData[0].student_id : null;
+    
+    // Modal functions
+    function openAssignPracticeModal() {
+        const student = studentsData.find(s => s.student_id == currentStudentId);
+        if (student) {
+            document.getElementById('assignPracticeStudentName').textContent = `Student: ${student.student_name}`;
+            document.getElementById('assignPracticeModal').style.display = 'flex';
+        }
+    }
+    
+    function openScheduleSessionModal() {
+        const student = studentsData.find(s => s.student_id == currentStudentId);
+        if (student) {
+            document.getElementById('scheduleSessionStudentName').textContent = `Student: ${student.student_name}`;
+            // Set default date to tomorrow
+            const tomorrow = new Date();
+            tomorrow.setDate(tomorrow.getDate() + 1);
+            document.getElementById('sessionDate').value = tomorrow.toISOString().split('T')[0];
+            document.getElementById('scheduleSessionModal').style.display = 'flex';
+        }
+    }
+    
+    function openSendResourcesModal() {
+        const student = studentsData.find(s => s.student_id == currentStudentId);
+        if (student) {
+            document.getElementById('sendResourcesStudentName').textContent = `Student: ${student.student_name}`;
+            document.getElementById('sendResourcesModal').style.display = 'flex';
+        }
+    }
+    
+    function closeModal(modalId) {
+        document.getElementById(modalId).style.display = 'none';
+    }
+    
+    function submitAssignPractice() {
+        const topic = document.getElementById('practiceTopic').value;
+        const difficulty = document.getElementById('practiceDifficulty').value;
+        const count = document.getElementById('practiceCount').value;
+        const student = studentsData.find(s => s.student_id == currentStudentId);
+        
+        // Simulate AJAX call
+        showToast(`Assigning ${count} ${difficulty} problems to ${student.student_name}...`, 'info');
+        
+        setTimeout(() => {
+            closeModal('assignPracticeModal');
+            showToast('✅ Practice problems assigned successfully!', 'success');
+        }, 1000);
+    }
+    
+    function submitScheduleSession() {
+        const date = document.getElementById('sessionDate').value;
+        const time = document.getElementById('sessionTime').value;
+        const focus = document.getElementById('sessionFocus').value;
+        const student = studentsData.find(s => s.student_id == currentStudentId);
+        
+        if (!date || !time) {
+            showToast('Please select date and time', 'warning');
+            return;
+        }
+        
+        showToast(`Scheduling session with ${student.student_name}...`, 'info');
+        
+        setTimeout(() => {
+            closeModal('scheduleSessionModal');
+            showToast(`✅ Session scheduled for ${date} at ${time}`, 'success');
+        }, 1000);
+    }
+    
+    function submitSendResources() {
+        const type = document.getElementById('resourceType').value;
+        const topic = document.getElementById('resourceTopic').value;
+        const notes = document.getElementById('resourceNotes').value;
+        const student = studentsData.find(s => s.student_id == currentStudentId);
+        
+        showToast(`Sending resources to ${student.student_name}...`, 'info');
+        
+        setTimeout(() => {
+            closeModal('sendResourcesModal');
+            showToast('✅ Learning resources sent successfully!', 'success');
+        }, 1000);
+    }
+    
+    // Close modal when clicking outside
+    window.onclick = function(event) {
+        if (event.target.id === 'assignPracticeModal') closeModal('assignPracticeModal');
+        if (event.target.id === 'scheduleSessionModal') closeModal('scheduleSessionModal');
+        if (event.target.id === 'sendResourcesModal') closeModal('sendResourcesModal');
+    }
+    
+    function selectStudent(element, studentId) {
+        // Update current student ID
+        currentStudentId = studentId;
+        
+        // Update active state in student list
+        document.querySelectorAll('.student-item').forEach(item => item.classList.remove('active'));
+        element.classList.add('active');
+        
+        // Hide all skill breakdowns
+        document.querySelectorAll('.skill-breakdown-content').forEach(el => {
+            el.style.display = 'none';
+        });
+        
+        // Hide all radar charts
+        document.querySelectorAll('[id^="skillRadarChart-"]').forEach(el => {
+            el.style.display = 'none';
+        });
+        
+        // Show selected student's skills
+        const skillsContainer = document.getElementById('skills-' + studentId);
+        if (skillsContainer) {
+            skillsContainer.style.display = 'block';
+        }
+        
+        // Show selected student's radar chart
+        const radarChart = document.getElementById('skillRadarChart-' + studentId);
+        if (radarChart) {
+            radarChart.style.display = 'block';
+            // Redraw radar chart for this student
+            drawRadarChartForStudent(studentId);
+        }
+        
+        // Update student name in header
+        const student = studentsData.find(s => s.student_id == studentId);
+        if (student) {
+            document.getElementById('selectedStudentName').textContent = student.student_name;
+            
+            // Update profile section
+            document.getElementById('profileName').textContent = student.student_name;
+            document.getElementById('profileAvatar').textContent = student.student_name.substring(0, 2).toUpperCase();
+            
+            // Update profile section content with dynamic risk badge
+            const profileSection = document.getElementById('studentProfileSection');
+            profileSection.querySelector('p').textContent = 'Student ID: ' + student.student_id;
+            
+            // Update risk badge
+            const riskBadgeContainer = profileSection.querySelector('.mt-2');
+            let riskBadgeHtml = '';
+            if (student.risk_level === 'high') {
+                riskBadgeHtml = '<span class="badge" style="background: rgba(239, 68, 68, 0.1); color: #DC2626;">High Risk 🔴</span>';
+            } else if (student.risk_level === 'medium') {
+                riskBadgeHtml = '<span class="badge" style="background: rgba(245, 158, 11, 0.1); color: #D97706;">Medium Risk ⚠️</span>';
+            } else {
+                riskBadgeHtml = '<span class="badge" style="background: rgba(5, 150, 105, 0.1); color: #059669;">Low Risk ✅</span>';
+            }
+            riskBadgeContainer.innerHTML = riskBadgeHtml;
+            
+            showToast(`Loaded ${student.student_name}'s analytics`, 'info');
+        }
+    }
+
+    // Search functionality
+    document.getElementById('studentSearch').addEventListener('input', function(e) {
+        const searchTerm = e.target.value.toLowerCase();
+        document.querySelectorAll('.student-item').forEach(item => {
+            const name = item.querySelector('strong').textContent.toLowerCase();
+            item.style.display = name.includes(searchTerm) ? 'block' : 'none';
+        });
+    });
+
+    // Draw Radar Chart for a specific student
+    function drawRadarChartForStudent(studentId) {
+        const canvas = document.getElementById('skillRadarChart-' + studentId);
+        if (!canvas) return;
+        
+        const ctx = canvas.getContext('2d');
+        const centerX = canvas.width / 2;
+        const centerY = canvas.height / 2;
+        const radius = 150;
+        
+        // Get skills and scores from data attributes
+        const skillsStr = canvas.getAttribute('data-skills');
+        const scoresStr = canvas.getAttribute('data-scores');
+        
+        if (!skillsStr || !scoresStr) return;
+        
+        const skills = skillsStr.split(',');
+        const scores = scoresStr.split(',').map(Number).map(s => s / 100); // Convert to 0-1
+        
+        const numSkills = skills.length;
+        const angleStep = (Math.PI * 2) / numSkills;
+        
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        
+        // Draw grid
+        for (let i = 1; i <= 5; i++) {
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, (radius / 5) * i, 0, Math.PI * 2);
+            ctx.strokeStyle = '#E5E7EB';
+            ctx.lineWidth = 1;
+            ctx.stroke();
+        }
+        
+        // Draw axes
+        for (let i = 0; i < numSkills; i++) {
+            const angle = i * angleStep - Math.PI / 2;
+            const x = centerX + Math.cos(angle) * radius;
+            const y = centerY + Math.sin(angle) * radius;
+            
+            ctx.beginPath();
+            ctx.moveTo(centerX, centerY);
+            ctx.lineTo(x, y);
+            ctx.strokeStyle = '#E5E7EB';
+            ctx.stroke();
+        }
+        
+        // Draw skill polygon
+        ctx.beginPath();
+        for (let i = 0; i < numSkills; i++) {
+            const angle = i * angleStep - Math.PI / 2;
+            const value = scores[i] * radius;
+            const x = centerX + Math.cos(angle) * value;
+            const y = centerY + Math.sin(angle) * value;
+            
+            if (i === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+        }
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(5, 150, 105, 0.2)';
+        ctx.fill();
+        ctx.strokeStyle = '#059669';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+        
+        // Draw points and labels
+        for (let i = 0; i < numSkills; i++) {
+            const angle = i * angleStep - Math.PI / 2;
+            const value = scores[i] * radius;
+            const x = centerX + Math.cos(angle) * value;
+            const y = centerY + Math.sin(angle) * value;
+            
+            // Draw dot
+            ctx.beginPath();
+            ctx.arc(x, y, 6, 0, Math.PI * 2);
+            ctx.fillStyle = '#059669';
+            ctx.fill();
+
+            // Draw label next to dot (beside the dot as requested)
+            const labelPadding = 12;
+            const lx = x + Math.cos(angle) * labelPadding;
+            const ly = y + Math.sin(angle) * labelPadding;
+            
+            ctx.font = 'bold 12px Inter';
+            ctx.fillStyle = '#1F2937';
+            
+            // Align text based on which side of the chart we are on
+            // This ensures long topic names start "beside" the dot without overlapping the chart
+            const cos = Math.cos(angle);
+            const sin = Math.sin(angle);
+            
+            if (Math.abs(cos) < 0.3) {
+                ctx.textAlign = 'center';
+            } else {
+                ctx.textAlign = cos > 0 ? 'left' : 'right';
+            }
+            
+            if (Math.abs(sin) < 0.3) {
+                ctx.textBaseline = 'middle';
+            } else {
+                ctx.textBaseline = sin > 0 ? 'top' : 'bottom';
+            }
+            
+            ctx.fillText(skills[i], lx, ly);
+        }
+    }
+
+    // Draw radar chart for first student on load
+    window.addEventListener('load', function() {
+        if (studentsData.length > 0) {
+            drawRadarChartForStudent(studentsData[0].student_id);
+        }
+    });
+</script>
+{% endblock %}

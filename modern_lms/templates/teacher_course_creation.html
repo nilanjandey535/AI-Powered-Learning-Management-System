@@ -1,0 +1,537 @@
+{# This is the new teacher_course_creation.html template - replace the existing file with this content #}
+{# Due to response limits, I'm providing the key sections - copy this to the actual template file #}
+
+{% extends 'base_teacher.html' %}
+{% load static %}
+
+{% block title %}Create Course - Teacher{% endblock %}
+
+{% block extra_css %}
+<style>
+    .creation-layout { max-width: 1200px; margin: 0 auto; }
+    .section-card { background: white; padding: 24px; border-radius: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); margin-bottom: 24px; }
+    .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; padding-bottom: 12px; border-bottom: 2px solid #E5E7EB; }
+    .form-input, .form-select, .form-textarea { width: 100%; padding: 12px; border: 2px solid #E5E7EB; border-radius: 8px; font-size: 1rem; margin-bottom: 16px; }
+    .form-input:focus, .form-select:focus, .form-textarea:focus { outline: none; border-color: var(--teacher-primary); }
+    .form-textarea { min-height: 100px; resize: vertical; }
+    .form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; }
+    .question-card { background: #F9FAFB; padding: 16px; border-radius: 10px; margin-bottom: 12px; border-left: 4px solid var(--teacher-primary); }
+    .topic-item, .assignment-item { background: #F9FAFB; padding: 12px; border-radius: 8px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
+    .tab-buttons { display: flex; gap: 8px; margin-bottom: 20px; border-bottom: 2px solid #E5E7EB; }
+    .tab-btn { padding: 12px 24px; border: none; background: white; border-radius: 8px 8px 0 0; cursor: pointer; font-weight: 600; transition: all 0.3s ease; border-bottom: 3px solid transparent; }
+    .tab-btn.active { background: var(--teacher-light); color: var(--teacher-primary); border-bottom-color: var(--teacher-primary); }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="creation-layout">
+        <div class="glass-card mb-4">
+            <h1 style="background: var(--teacher-gradient); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;">
+                Course Creator
+            </h1>
+            <p class="mt-2">Create courses, topics, quizzes, and assignments</p>
+        </div>
+
+        <!-- Tab Navigation -->
+        <div class="tab-buttons">
+            <button class="tab-btn active" onclick="switchTab('course')">📘 Course</button>
+            <button class="tab-btn" onclick="switchTab('topics')">📚 Topics</button>
+            <button class="tab-btn" onclick="switchTab('quizzes')">🧪 Quizzes</button>
+            <button class="tab-btn" onclick="switchTab('assignments')">📝 Assignments</button>
+        </div>
+
+        <!-- Course Creation Tab -->
+        <div id="course-tab" class="tab-content active">
+            <div class="section-card">
+                <div class="section-header">
+                    <h2>📘 Create New Course</h2>
+                </div>
+                
+                <form id="courseForm">
+                    <label style="font-weight: 600; display: block; margin-bottom: 8px;">Course Title *</label>
+                    <input type="text" class="form-input" id="courseTitle" placeholder="e.g., Python Programming Masterclass" required>
+                    
+                    <label style="font-weight: 600; display: block; margin-bottom: 8px;">Description</label>
+                    <textarea class="form-textarea" id="courseDescription" placeholder="Course description..."></textarea>
+                    
+                    <div class="form-row">
+                        <div>
+                            <label style="font-weight: 600; display: block; margin-bottom: 8px;">Course Type</label>
+                            <select class="form-select" id="courseType">
+                                <option value="programming">Programming</option>
+                                <option value="web">Web Development</option>
+                                <option value="data">Data Science</option>
+                                <option value="ai">AI/ML</option>
+                                <option value="other">Other</option>
+                            </select>
+                        </div>
+                        
+                        <div>
+                            <label style="font-weight: 600; display: block; margin-bottom: 8px;">Difficulty Level</label>
+                            <select class="form-select" id="courseLevel">
+                                <option value="low">Beginner</option>
+                                <option value="medium">Intermediate</option>
+                                <option value="high">Advanced</option>
+                            </select>
+                        </div>
+                        
+                        <div>
+                            <label style="font-weight: 600; display: block; margin-bottom: 8px;">Estimated Time</label>
+                            <input type="text" class="form-input" id="courseTime" placeholder="e.g., 4-5 hours" value="4-5 hours">
+                        </div>
+                    </div>
+                    
+                    <button type="button" class="btn" style="background: var(--teacher-gradient); color: white; width: 100%;" onclick="createCourse()">
+                        🚀 Create Course
+                    </button>
+                </form>
+            </div>
+
+            {% if courses %}
+            <div class="section-card">
+                <h3 class="mb-3">Your Courses</h3>
+                {% for course in courses %}
+                <div class="topic-item">
+                    <div>
+                        <strong>{{ course.title }}</strong>
+                        <p class="text-sm">{{ course.description|truncatechars:100 }}</p>
+                    </div>
+                    <span class="badge" style="background: rgba(5, 150, 105, 0.1); color: #059669;">{{ course.level }}</span>
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Topics Tab -->
+        <div id="topics-tab" class="tab-content">
+            <div class="section-card">
+                <div class="section-header">
+                    <h2>📚 Add Topics to Course</h2>
+                </div>
+                
+                <form id="topicForm">
+                    <label style="font-weight: 600; display: block; margin-bottom: 8px;">Select Course *</label>
+                    <select class="form-select" id="topicCourseId" required>
+                        <option value="">-- Select Course --</option>
+                        {% for course in courses %}
+                        <option value="{{ course.course_id }}">{{ course.title }}</option>
+                        {% endfor %}
+                    </select>
+                    
+                    <label style="font-weight: 600; display: block; margin-bottom: 8px;">Topic Title *</label>
+                    <input type="text" class="form-input" id="topicTitle" placeholder="e.g., Introduction to Variables" required>
+                    
+                    <div class="form-row">
+                        <div>
+                            <label style="font-weight: 600; display: block; margin-bottom: 8px;">Difficulty</label>
+                            <select class="form-select" id="topicDifficulty">
+                                <option value="beginner">Beginner</option>
+                                <option value="intermediate" selected>Intermediate</option>
+                                <option value="advanced">Advanced</option>
+                            </select>
+                        </div>
+                        
+                        <div>
+                            <label style="font-weight: 600; display: block; margin-bottom: 8px;">Sequence Order</label>
+                            <input type="number" class="form-input" id="topicSequence" value="1" min="1">
+                        </div>
+                    </div>
+                    
+                    <label style="font-weight: 600; display: block; margin-bottom: 8px;">Explanation</label>
+                    <textarea class="form-textarea" id="topicExplanation" placeholder="Detailed explanation..."></textarea>
+                    
+                    <label style="font-weight: 600; display: block; margin-bottom: 8px;">Examples</label>
+                    <textarea class="form-textarea" id="topicExamples" placeholder="Code examples..."></textarea>
+                    
+                    <button type="button" class="btn" style="background: var(--teacher-gradient); color: white; width: 100%;" onclick="createTopic()">
+                        ✅ Add Topic
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Quizzes Tab -->
+        <div id="quizzes-tab" class="tab-content">
+            <div class="section-card">
+                <div class="section-header">
+                    <h2>🧪 Create Quiz</h2>
+                </div>
+                
+                <form id="quizForm">
+                    <label style="font-weight: 600; display: block; margin-bottom: 8px;">Select Course *</label>
+                    <select class="form-select" id="quizCourseId" onchange="populateQuizTopics()" required>
+                        <option value="">-- Select Course --</option>
+                        {% for course in courses %}
+                        <option value="{{ course.course_id }}">{{ course.title }}</option>
+                        {% endfor %}
+                    </select>
+
+                    <label style="font-weight: 600; display: block; margin-bottom: 8px;">Select Topic *</label>
+                    <select class="form-select" id="quizTopicId" required>
+                        <option value="">-- Select Topic --</option>
+                    </select>
+                    <p class="text-sm" style="margin-top: -8px; margin-bottom: 16px; color: #6B7280;">
+                        Teachers can create quizzes only for topics inside their own courses.
+                    </p>
+                    
+                    <label style="font-weight: 600; display: block; margin-bottom: 8px;">Quiz Title</label>
+                    <input type="text" class="form-input" id="quizTitle" placeholder="e.g., Chapter 1 Quiz" value="Chapter Quiz">
+                    
+                    <label style="font-weight: 600; display: block; margin-bottom: 8px;">Total Marks</label>
+                    <input type="number" class="form-input" id="quizMarks" value="100" min="1">
+                    
+                    <h3 class="mt-4 mb-3">Questions</h3>
+                    <div id="questionsContainer"></div>
+                    
+                    <button type="button" class="btn" style="background: #3B82F6; color: white; margin-bottom: 16px;" onclick="addQuestion()">
+                        + Add Question
+                    </button>
+                    
+                    <button type="button" class="btn" style="background: var(--teacher-gradient); color: white; width: 100%;" onclick="createQuiz()">
+                        🧪 Create Quiz
+                    </button>
+                </form>
+            </div>
+
+            {% if quizzes %}
+            <div class="section-card">
+                <div class="section-header">
+                    <h2>Saved Quizzes</h2>
+                </div>
+                {% for quiz in quizzes %}
+                <div class="topic-item">
+                    <div>
+                        <strong>{{ quiz.title }}</strong>
+                        <p class="text-sm">
+                            {{ quiz.topic.course.title }} | {{ quiz.topic.title }} | {{ quiz.total_marks }} marks
+                        </p>
+                    </div>
+                    <span class="badge" style="background: rgba(59, 130, 246, 0.1); color: #2563EB;">Quiz #{{ quiz.quiz_id }}</span>
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Assignments Tab -->
+        <div id="assignments-tab" class="tab-content">
+            <div class="section-card">
+                <div class="section-header">
+                    <h2>📝 Create Assignment</h2>
+                </div>
+                
+                <form id="assignmentForm">
+                    <label style="font-weight: 600; display: block; margin-bottom: 8px;">Select Course *</label>
+                    <select class="form-select" id="assignCourseId" required>
+                        <option value="">-- Select Course --</option>
+                        {% for course in courses %}
+                        <option value="{{ course.course_id }}">{{ course.title }}</option>
+                        {% endfor %}
+                    </select>
+                    
+                    {% if classes %}
+                    <label style="font-weight: 600; display: block; margin-bottom: 8px;">Assign to Class</label>
+                    <select class="form-select" id="assignClassName">
+                        <option value="">-- All Classes --</option>
+                        {% for class_name in classes %}
+                        <option value="{{ class_name }}">{{ class_name }}</option>
+                        {% endfor %}
+                    </select>
+                    {% endif %}
+                    
+                    <label style="font-weight: 600; display: block; margin-bottom: 8px;">Assignment Title *</label>
+                    <input type="text" class="form-input" id="assignTitle" placeholder="e.g., Week 1 Homework" required>
+                    
+                    <label style="font-weight: 600; display: block; margin-bottom: 8px;">Description</label>
+                    <textarea class="form-textarea" id="assignDescription" placeholder="Assignment instructions..."></textarea>
+                    
+                    <div class="form-row">
+                        <div>
+                            <label style="font-weight: 600; display: block; margin-bottom: 8px;">Type</label>
+                            <select class="form-select" id="assignType">
+                                <option value="homework">Homework</option>
+                                <option value="project">Project</option>
+                                <option value="practice">Practice</option>
+                                <option value="reading">Reading</option>
+                            </select>
+                        </div>
+                        
+                        <div>
+                            <label style="font-weight: 600; display: block; margin-bottom: 8px;">Due Date</label>
+                            <input type="datetime-local" class="form-input" id="assignDueDate">
+                        </div>
+                        
+                        <div>
+                            <label style="font-weight: 600; display: block; margin-bottom: 8px;">Total Marks</label>
+                            <input type="number" class="form-input" id="assignMarks" value="100" min="1">
+                        </div>
+                    </div>
+                    
+                    <button type="button" class="btn" style="background: var(--teacher-gradient); color: white; width: 100%;" onclick="createAssignment()">
+                        📝 Create Assignment
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{{ topics_payload|json_script:"teacher-topics-data" }}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    const teacherTopics = JSON.parse(document.getElementById('teacher-topics-data').textContent);
+
+    function getCookie(name) {
+        const cookieValue = `; ${document.cookie}`;
+        const parts = cookieValue.split(`; ${name}=`);
+        if (parts.length === 2) return parts.pop().split(';').shift();
+        return '';
+    }
+
+    function switchTab(tabName) {
+        document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+        document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+        document.getElementById(tabName + '-tab').classList.add('active');
+        event.target.classList.add('active');
+    }
+
+    function populateQuizTopics() {
+        const courseId = document.getElementById('quizCourseId').value;
+        const topicSelect = document.getElementById('quizTopicId');
+        topicSelect.innerHTML = '<option value="">-- Select Topic --</option>';
+
+        if (!courseId) {
+            return;
+        }
+
+        const courseTopics = teacherTopics
+            .filter(topic => String(topic.course_id) === String(courseId))
+            .sort((a, b) => (a.sequence_order || 0) - (b.sequence_order || 0));
+
+        courseTopics.forEach(topic => {
+            const option = document.createElement('option');
+            option.value = topic.topic_id;
+            option.textContent = `${topic.sequence_order || '-'} - ${topic.title}`;
+            topicSelect.appendChild(option);
+        });
+    }
+
+    function appendCourseOption(selectId, courseId, courseTitle) {
+        const select = document.getElementById(selectId);
+        if (!select) return;
+        const option = document.createElement('option');
+        option.value = courseId;
+        option.textContent = courseTitle;
+        select.appendChild(option);
+    }
+
+    async function createCourse() {
+        const title = document.getElementById('courseTitle').value.trim();
+        if (!title) { showToast('Please enter course title', 'warning'); return; }
+
+        const payload = {
+            action: 'create_course',
+            title: title,
+            description: document.getElementById('courseDescription').value,
+            course_type: document.getElementById('courseType').value,
+            level: document.getElementById('courseLevel').value,
+            estimated_time: document.getElementById('courseTime').value,
+        };
+
+        try {
+            const response = await fetch("{% url 'teacher_course_creation' %}", {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCookie('csrftoken') },
+                body: JSON.stringify(payload),
+            });
+            const data = await response.json();
+            if (data.success) {
+                showToast('✅ ' + data.message, 'success');
+                appendCourseOption('topicCourseId', data.course_id, title);
+                appendCourseOption('quizCourseId', data.course_id, title);
+                appendCourseOption('assignCourseId', data.course_id, title);
+                document.getElementById('courseForm').reset();
+            } else {
+                showToast(data.message, 'error');
+            }
+        } catch (error) {
+            showToast('Error creating course', 'error');
+        }
+    }
+
+    async function createTopic() {
+        const courseId = document.getElementById('topicCourseId').value;
+        const title = document.getElementById('topicTitle').value.trim();
+        if (!courseId || !title) { showToast('Please fill required fields', 'warning'); return; }
+
+        const payload = {
+            action: 'add_topic',
+            course_id: courseId,
+            title: title,
+            difficulty: document.getElementById('topicDifficulty').value,
+            sequence: document.getElementById('topicSequence').value,
+            explanation: document.getElementById('topicExplanation').value,
+            examples: document.getElementById('topicExamples').value,
+        };
+
+        try {
+            const response = await fetch("{% url 'teacher_course_creation' %}", {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCookie('csrftoken') },
+                body: JSON.stringify(payload),
+            });
+            const data = await response.json();
+            if (data.success) {
+                showToast('✅ ' + data.message, 'success');
+                document.getElementById('topicForm').reset();
+                teacherTopics.push({
+                    topic_id: data.topic_id,
+                    course_id: Number(courseId),
+                    title: title,
+                    sequence_order: Number(payload.sequence) || 0,
+                });
+                populateQuizTopics();
+            } else {
+                showToast(data.message, 'error');
+            }
+        } catch (error) {
+            showToast('Error creating topic', 'error');
+        }
+    }
+
+    let questionCount = 0;
+    function addQuestion() {
+        questionCount++;
+        const container = document.getElementById('questionsContainer');
+        const questionDiv = document.createElement('div');
+        questionDiv.className = 'question-card';
+        questionDiv.id = `question-${questionCount}`;
+        questionDiv.innerHTML = `
+            <div style="display: flex; justify-content: space-between; margin-bottom: 12px;">
+                <strong>Question ${questionCount}</strong>
+                <button type="button" onclick="this.parentElement.parentElement.remove()" style="background: #EF4444; color: white; border: none; padding: 4px 12px; border-radius: 6px; cursor: pointer;">Remove</button>
+            </div>
+            <textarea class="form-textarea" placeholder="Question text" data-field="question_text"></textarea>
+            <div class="form-row">
+                <input type="text" class="form-input" placeholder="Option A" data-field="option_a">
+                <input type="text" class="form-input" placeholder="Option B" data-field="option_b">
+                <input type="text" class="form-input" placeholder="Option C" data-field="option_c">
+                <input type="text" class="form-input" placeholder="Option D" data-field="option_d">
+            </div>
+            <div class="form-row">
+                <select class="form-select" data-field="correct_answer">
+                    <option value="">Correct Answer</option>
+                    <option value="A">A</option>
+                    <option value="B">B</option>
+                    <option value="C">C</option>
+                    <option value="D">D</option>
+                </select>
+                <select class="form-select" data-field="difficulty">
+                    <option value="low">Easy</option>
+                    <option value="medium" selected>Medium</option>
+                    <option value="high">Hard</option>
+                </select>
+                <input type="number" class="form-input" placeholder="Marks" data-field="marks" value="1" min="1">
+            </div>
+        `;
+        container.appendChild(questionDiv);
+    }
+
+    async function createQuiz() {
+        const courseId = document.getElementById('quizCourseId').value;
+        const topicId = document.getElementById('quizTopicId').value;
+        if (!courseId || !topicId) { showToast('Please select a course and topic', 'warning'); return; }
+
+        const questions = [];
+        document.querySelectorAll('#questionsContainer .question-card').forEach(card => {
+            const q = {
+                question_text: card.querySelector('[data-field="question_text"]').value.trim(),
+                option_a: card.querySelector('[data-field="option_a"]').value.trim(),
+                option_b: card.querySelector('[data-field="option_b"]').value.trim(),
+                option_c: card.querySelector('[data-field="option_c"]').value.trim(),
+                option_d: card.querySelector('[data-field="option_d"]').value.trim(),
+                correct_answer: card.querySelector('[data-field="correct_answer"]').value,
+                difficulty: card.querySelector('[data-field="difficulty"]').value,
+                marks: card.querySelector('[data-field="marks"]').value || 1,
+            };
+            if (q.question_text) questions.push(q);
+        });
+
+        if (!questions.length) {
+            showToast('Add at least one question before creating the quiz', 'warning');
+            return;
+        }
+
+        const payload = {
+            action: 'create_quiz',
+            course_id: courseId,
+            topic_id: topicId,
+            title: document.getElementById('quizTitle').value,
+            total_marks: document.getElementById('quizMarks').value,
+            questions: questions,
+        };
+
+        try {
+            const response = await fetch("{% url 'teacher_course_creation' %}", {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCookie('csrftoken') },
+                body: JSON.stringify(payload),
+            });
+            const data = await response.json();
+            if (data.success) {
+                showToast('✅ ' + data.message, 'success');
+                document.getElementById('quizForm').reset();
+                document.getElementById('questionsContainer').innerHTML = '';
+                questionCount = 0;
+                populateQuizTopics();
+                addQuestion();
+            } else {
+                showToast(data.message, 'error');
+            }
+        } catch (error) {
+            showToast('Error creating quiz', 'error');
+        }
+    }
+
+    async function createAssignment() {
+        const courseId = document.getElementById('assignCourseId').value;
+        const title = document.getElementById('assignTitle').value.trim();
+        if (!courseId || !title) { showToast('Please fill required fields', 'warning'); return; }
+
+        const payload = {
+            action: 'create_assignment',
+            course_id: courseId,
+            class_name: document.getElementById('assignClassName').value,
+            title: title,
+            description: document.getElementById('assignDescription').value,
+            assignment_type: document.getElementById('assignType').value,
+            due_date: document.getElementById('assignDueDate').value || null,
+            total_marks: document.getElementById('assignMarks').value,
+        };
+
+        try {
+            const response = await fetch("{% url 'teacher_course_creation' %}", {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCookie('csrftoken') },
+                body: JSON.stringify(payload),
+            });
+            const data = await response.json();
+            if (data.success) {
+                showToast('✅ ' + data.message, 'success');
+                document.getElementById('assignmentForm').reset();
+            } else {
+                showToast(data.message, 'error');
+            }
+        } catch (error) {
+            showToast('Error creating assignment', 'error');
+        }
+    }
+
+    addQuestion();
+</script>
+{% endblock %}

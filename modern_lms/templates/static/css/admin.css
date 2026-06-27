@@ -1,0 +1,64 @@
+/* ========================================
+   Admin Module - Dark + Orange + Red Theme
+   ======================================== */
+
+:root {
+    --admin-primary: #111827;
+    --admin-secondary: #1F2937;
+    --admin-accent: #F97316;
+    --admin-danger: #EF4444;
+    --admin-gradient: linear-gradient(135deg, #111827 0%, #1F2937 100%);
+    --admin-accent-gradient: linear-gradient(135deg, #F97316, #EF4444);
+}
+
+.admin-navbar {
+    background: var(--admin-gradient);
+}
+
+.admin-stat-card {
+    background: linear-gradient(135deg, rgba(249, 115, 22, 0.1), rgba(239, 68, 68, 0.1));
+    border: 1px solid rgba(249, 115, 22, 0.3);
+}
+
+.admin-btn {
+    background: var(--admin-accent-gradient);
+    color: white;
+}
+
+.admin-btn:hover {
+    box-shadow: 0 6px 20px rgba(249, 115, 22, 0.4);
+}
+
+.admin-badge {
+    background: rgba(249, 115, 22, 0.1);
+    color: #F97316;
+}
+
+.dark-card {
+    background: #1F2937;
+    color: white;
+    border: 1px solid rgba(249, 115, 22, 0.3);
+}
+
+.system-health-indicator {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    margin-right: 8px;
+}
+
+.health-good {
+    background: #10B981;
+    box-shadow: 0 0 10px #10B981;
+}
+
+.health-warning {
+    background: #F59E0B;
+    box-shadow: 0 0 10px #F59E0B;
+}
+
+.health-danger {
+    background: #EF4444;
+    box-shadow: 0 0 10px #EF4444;
+}

@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}LearnSync AI - Admin{% endblock %}</title>
+    {% load static %}
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    <link rel="stylesheet" href="{% static 'css/admin.css' %}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    {% block extra_css %}{% endblock %}
+</head>
+<body style="background: #0F172A;">
+    <!-- Admin Navigation -->
+    <nav class="navbar admin-navbar">
+        <div class="navbar-content">
+            <a href="{% url 'admin_dashboard' %}" class="navbar-brand">
+                <span>Admin Panel</span>
+            </a>
+            <ul class="navbar-menu">
+                <li><a href="{% url 'admin_dashboard' %}" class="{% if request.resolver_match.url_name == 'admin_dashboard' %}active{% endif %}">Dashboard</a></li>
+                <li><a href="{% url 'admin_users' %}" class="{% if request.resolver_match.url_name == 'admin_users' %}active{% endif %}">Users</a></li>
+                <li><a href="{% url 'admin_platform_management' %}" class="{% if request.resolver_match.url_name == 'admin_platform_management' %}active{% endif %}">Platform</a></li>
+                <li><a href="{% url 'logout' %}" style="background: rgba(239, 68, 68, 0.2); color: #FEE2E2; border-radius: 8px; padding: 8px 14px;">Log Out</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    {% block content %}{% endblock %}
+
+    <!-- Toast Container -->
+    <div class="toast-container" id="toast-container"></div>
+
+    <script src="{% static 'js/main.js' %}"></script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

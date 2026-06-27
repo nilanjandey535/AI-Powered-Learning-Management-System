@@ -1,0 +1,259 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load custom_filters %}
+
+{% block title %}LearnSync AI - Smart Dashboard{% endblock %}
+
+{% block content %}
+    <style>
+        .progress-list-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 1rem;
+            flex-wrap: wrap;
+        }
+        .progress-list-header p {
+            margin: 0;
+            color: #6b7280;
+        }
+        .goal-badge {
+            padding: 0.35rem 0.8rem;
+            border-radius: 999px;
+            font-size: 0.82rem;
+            font-weight: 600;
+            color: #1e40af;
+            background: rgba(59, 130, 246, 0.12);
+            border: 1px solid rgba(59, 130, 246, 0.24);
+        }
+        .course-progress-list {
+            display: grid;
+            gap: 0.9rem;
+        }
+        .course-progress-item {
+            background: #ffffff;
+            border: 1px solid #e5e7eb;
+            border-radius: 12px;
+            padding: 0.85rem 1rem;
+        }
+        .course-progress-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 0.7rem;
+            margin-bottom: 0.55rem;
+        }
+        .course-progress-name {
+            font-weight: 600;
+            color: #111827;
+        }
+        .course-progress-value {
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: #374151;
+            min-width: 56px;
+            text-align: right;
+        }
+        .progress-rail {
+            width: 100%;
+            height: 11px;
+            border-radius: 999px;
+            background: #e5e7eb;
+            overflow: hidden;
+        }
+        .progress-glow {
+            height: 100%;
+            border-radius: 999px;
+            transition: width 0.35s ease;
+        }
+        .viz-track {
+            margin-top: 0.35rem;
+            border-radius: 14px;
+            border: 1px solid #e5e7eb;
+            background: linear-gradient(180deg, #ffffff, #f8fafc);
+            padding: 0.9rem 1rem;
+        }
+        .viz-label {
+            font-size: 0.78rem;
+            color: #6b7280;
+            font-weight: 700;
+            letter-spacing: 0.02em;
+            text-transform: uppercase;
+            margin-bottom: 0.65rem;
+        }
+        .viz-line {
+            position: relative;
+            width: 100%;
+            height: 10px;
+            border-radius: 999px;
+            background: repeating-linear-gradient(
+                to right,
+                #e5e7eb 0,
+                #e5e7eb calc(10% - 2px),
+                #f3f4f6 calc(10% - 2px),
+                #f3f4f6 10%
+            );
+            overflow: hidden;
+            margin-bottom: 0.6rem;
+        }
+        .viz-fill {
+            position: absolute;
+            top: 0;
+            left: 0;
+            height: 100%;
+            border-radius: 999px;
+        }
+        .viz-dot {
+            position: absolute;
+            top: 50%;
+            transform: translate(-50%, -50%);
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            border: 2px solid #ffffff;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+        }
+        .viz-scale {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.72rem;
+            color: #9ca3af;
+            font-weight: 600;
+        }
+    </style>
+
+    <!-- Main Content -->
+    <div class="container">
+        <!-- Personalized Greeting -->
+        <div class="glass-card mb-4 animate-slideUp">
+            <h1 class="text-gradient mb-2" id="greeting">Good Evening, {{ user_name }} 👋</h1>
+            
+            <!-- Conditional Alert based on user role and study activity -->
+            {% if user_role == 'student' %}
+                {% if not has_studied_today %}
+                    <p class="text-gray-600" id="greeting-message">
+                        ⚠️ You haven't studied in <strong class="text-danger">{{ days_since_last_study }} days</strong>!
+                    </p>
+                {% else %}
+                    <p class="text-gray-600" id="greeting-message">
+                        🎉 You are improving!
+                {% endif %}
+            {% else %}
+                <p class="text-gray-600" id="greeting-message">Welcome back to your dashboard!</p>
+            {% endif %}
+            
+            <div class="flex-between mt-3">
+                <div class="flex-gap">
+                    {% if user_role == 'student' %}
+                        <span class="badge badge-success">🔥 {{ streak }} Day Streak</span>
+                    {% endif %}
+                </div>
+                <p class="text-sm">Last active: {{ last_active }}</p>
+            </div>
+        </div>
+
+        <!-- Adaptive Progress (Skill Mastery) -->
+        <div class="glass-card mb-4 animate-slideUp">
+            <div class="progress-list-header">
+                <div>
+                    <h2 class="mb-1">AI Learning Track</h2>
+                    <p>Visual progress across your recommended courses.</p>
+                </div>
+                <span class="goal-badge">Goal: {{ student_goal }}</span>
+            </div>
+
+            {% if ai_recommended_courses %}
+            <div class="course-progress-list">
+                {% for course in ai_recommended_courses %}
+                <div class="course-progress-item">
+                    <div class="course-progress-head">
+                        <span class="course-progress-name">{{ course.title }}</span>
+                        <span class="course-progress-value">{{ course.mastery_level }}%</span>
+                    </div>
+                    <div class="viz-track">
+                        <div class="viz-label">Mastery Indicator</div>
+                        <div class="viz-line">
+                            <div class="viz-fill"
+                                 style="width: {{ course.mastery_level }}%; background: {% if course.mastery_level >= 80 %}linear-gradient(90deg, #10b981, #34d399){% elif course.mastery_level >= 50 %}linear-gradient(90deg, #f59e0b, #fbbf24){% else %}linear-gradient(90deg, #ef4444, #f87171){% endif %};">
+                            </div>
+                            <span class="viz-dot"
+                                  style="left: {{ course.mastery_level }}%; background: {% if course.mastery_level >= 80 %}#10b981{% elif course.mastery_level >= 50 %}#f59e0b{% else %}#ef4444{% endif %};"></span>
+                        </div>
+                        <div class="viz-scale"><span>0</span><span>25</span><span>50</span><span>75</span><span>100</span></div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="text-center py-4 w-100">
+                <p class="text-gray-600">No AI recommended courses available for your current goal.</p>
+                <a href="{% url 'skills' %}" class="btn btn-outline mt-2">Update Your Goal</a>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Teacher Assigned Courses (Mandatory) -->
+        {% if teacher_assigned_courses %}
+        <div class="glass-card mb-4 animate-slideUp">
+            <div class="progress-list-header">
+                <div>
+                    <h2 class="mb-1">Mandatory Courses</h2>
+                    <p>Teacher-assigned courses with live mastery progress.</p>
+                </div>
+            </div>
+
+            <div class="course-progress-list">
+                {% for course in teacher_assigned_courses %}
+                <div class="course-progress-item">
+                    <div class="course-progress-head">
+                        <span class="course-progress-name">{{ course.title }}</span>
+                        <span class="course-progress-value">{{ course.mastery_level }}%</span>
+                    </div>
+                    <div class="viz-track">
+                        <div class="viz-label">Completion Gauge</div>
+                        <div class="viz-line">
+                            <div class="viz-fill"
+                                 style="width: {{ course.mastery_level }}%; background: {% if course.mastery_level >= 80 %}linear-gradient(90deg, #10b981, #34d399){% elif course.mastery_level >= 50 %}linear-gradient(90deg, #f59e0b, #fbbf24){% else %}linear-gradient(90deg, #ef4444, #f87171){% endif %};">
+                            </div>
+                            <span class="viz-dot"
+                                  style="left: {{ course.mastery_level }}%; background: {% if course.mastery_level >= 80 %}#10b981{% elif course.mastery_level >= 50 %}#f59e0b{% else %}#ef4444{% endif %};"></span>
+                        </div>
+                        <div class="viz-scale"><span>0</span><span>25</span><span>50</span><span>75</span><span>100</span></div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- Daily Study Time -->
+        <div class="glass-card animate-slideUp">
+            <h2 class="mb-3">Daily Study Time (Last 30 Days)</h2>
+            {% if daily_activity %}
+            <div id="daily-study-heatmap" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(80px, 1fr)); gap: 8px;">
+                    {% for date, seconds in daily_activity.items %}
+                    <div style="
+                        background: {% if seconds == 0 %}#E5E7EB{% elif seconds < 900 %}rgba(124, 58, 237, 0.3){% elif seconds < 1800 %}rgba(124, 58, 237, 0.5){% elif seconds < 3600 %}rgba(124, 58, 237, 0.7){% else %}rgba(124, 58, 237, 1){% endif %};
+                        padding: 12px;
+                        border-radius: 8px;
+                        text-align: center;
+                        cursor: pointer;
+                        transition: transform 0.3s ease;
+                        position: relative;
+                    " onmouseover="this.style.transform='scale(1.1)'" onmouseout="this.style.transform='scale(1)'">
+                        <div style="font-size: 0.85rem; font-weight: 600; color: {% if seconds >= 3600 %}white{% else %}#1F2937{% endif %};">{{ date }}</div>
+                        <div style="font-size: 0.75rem; margin-top: 4px; color: {% if seconds >= 3600 %}white{% else %}#1F2937{% endif %};">{{ seconds|format_duration }}</div>
+                    </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+            
+            <div class="flex-between mt-3">
+                <p class="text-sm">Total Study Time: <strong>{{ total_hours }} hours</strong></p>
+                <p class="text-sm">Average Daily: <strong>{{ avg_daily }} hours</strong></p>
+            </div>
+        </div>
+    </div>
+
+{% endblock %}

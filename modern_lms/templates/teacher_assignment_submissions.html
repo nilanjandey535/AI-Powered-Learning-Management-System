@@ -1,0 +1,274 @@
+{% extends 'base_teacher.html' %}
+
+{% block title %}Assignment Submissions - Teacher Portal{% endblock %}
+
+{% block extra_css %}
+<style>
+    .page-wrap {
+        max-width: 1200px;
+        margin: 0 auto;
+        padding: 32px 20px 48px;
+    }
+
+    .summary-card,
+    .assignment-card,
+    .submission-card {
+        background: white;
+        border-radius: 18px;
+        box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08);
+    }
+
+    .summary-card,
+    .assignment-card {
+        padding: 24px;
+        margin-bottom: 24px;
+    }
+
+    .assignment-meta,
+    .submission-meta {
+        color: #6B7280;
+        font-size: 0.95rem;
+    }
+
+    .submission-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        gap: 16px;
+        margin-top: 18px;
+    }
+
+    .submission-card {
+        padding: 18px;
+        border: 1px solid #E5E7EB;
+    }
+
+    .status-badge {
+        display: inline-block;
+        padding: 6px 12px;
+        border-radius: 999px;
+        background: rgba(16, 185, 129, 0.12);
+        color: #047857;
+        font-weight: 600;
+        font-size: 0.85rem;
+        margin-bottom: 12px;
+    }
+
+    .empty-state {
+        padding: 36px 24px;
+        text-align: center;
+        border: 1px dashed #CBD5E1;
+        border-radius: 18px;
+        color: #64748B;
+        background: rgba(248, 250, 252, 0.9);
+    }
+
+    .submission-text {
+        margin-top: 12px;
+        white-space: pre-wrap;
+        color: #1F2937;
+    }
+
+    .file-link {
+        display: inline-block;
+        margin-top: 10px;
+        font-weight: 600;
+        color: #4F46E5;
+        text-decoration: none;
+    }
+
+    .marks-row {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        margin-top: 14px;
+        flex-wrap: wrap;
+    }
+
+    .marks-input {
+        width: 120px;
+        padding: 10px 12px;
+        border: 1px solid #CBD5E1;
+        border-radius: 10px;
+        font: inherit;
+    }
+
+    .marks-button {
+        padding: 10px 14px;
+        border: none;
+        border-radius: 10px;
+        background: #4F46E5;
+        color: white;
+        font-weight: 600;
+        cursor: pointer;
+    }
+
+    .marks-button:disabled {
+        opacity: 0.7;
+        cursor: not-allowed;
+    }
+
+    .marks-note {
+        font-size: 0.9rem;
+        color: #475569;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-wrap">
+    <div class="summary-card">
+        <h1 style="margin-bottom: 8px;">Assignment Submissions</h1>
+        <p class="assignment-meta">Review assignment work student by student across the assignments you created.</p>
+    </div>
+
+    {% if assignments %}
+        {% for assignment in assignments %}
+            <section class="assignment-card">
+                <h2 style="margin-bottom: 10px;">{{ assignment.title }}</h2>
+                <p class="assignment-meta">Course: {{ assignment.course_title }}</p>
+                <p class="assignment-meta">Class: {{ assignment.class_name }}</p>
+                <p class="assignment-meta">Total Marks: {{ assignment.total_marks }}</p>
+                <p class="assignment-meta">Due Date: {{ assignment.due_date_display }}</p>
+
+                {% if assignment.submissions %}
+                    <div class="submission-grid">
+                        {% for submission in assignment.submissions %}
+                            <article class="submission-card">
+                                <span class="status-badge">{{ submission.status|title }}</span>
+                                <h3 style="margin-bottom: 8px;">{{ submission.student_name }}</h3>
+                                <p class="submission-meta">Student ID: {{ submission.student_id }}</p>
+                                <p class="submission-meta">Submitted: {{ submission.submitted_at }}</p>
+                                {% if submission.reference_link %}
+                                    <p class="submission-meta">Link: <a href="{{ submission.reference_link }}" target="_blank" rel="noopener noreferrer">{{ submission.reference_link }}</a></p>
+                                {% endif %}
+                                {% if submission.file_url %}
+                                    <a class="file-link" href="{{ submission.file_url }}" target="_blank" rel="noopener noreferrer">Open File{% if submission.file_name %}: {{ submission.file_name }}{% endif %}</a>
+                                {% endif %}
+                                {% if submission.submission_text %}
+                                    <div class="submission-text">{{ submission.submission_text }}</div>
+                                {% endif %}
+                                {% if submission.marks_obtained != '' %}
+                                    <p class="submission-meta" style="margin-top: 12px;" id="marks-display-{{ assignment.assignment_id }}-{{ submission.student_id }}">Marks: {{ submission.marks_obtained }}</p>
+                                {% else %}
+                                    <p class="submission-meta" style="margin-top: 12px;" id="marks-display-{{ assignment.assignment_id }}-{{ submission.student_id }}">Marks: Not graded yet</p>
+                                {% endif %}
+                                {% if submission.percentage != '' %}
+                                    <p class="submission-meta" id="percentage-display-{{ assignment.assignment_id }}-{{ submission.student_id }}">Percentage: {{ submission.percentage }}%</p>
+                                {% else %}
+                                    <p class="submission-meta" id="percentage-display-{{ assignment.assignment_id }}-{{ submission.student_id }}">Percentage: Not calculated yet</p>
+                                {% endif %}
+                                {% if submission.feedback %}
+                                    <p class="submission-meta">Feedback: {{ submission.feedback }}</p>
+                                {% endif %}
+                                {% if marks_enabled %}
+                                    <div class="marks-row">
+                                        <input
+                                            type="number"
+                                            min="0"
+                                            max="{{ assignment.total_marks }}"
+                                            step="0.01"
+                                            value="{{ submission.marks_obtained }}"
+                                            class="marks-input"
+                                            id="marks-input-{{ assignment.assignment_id }}-{{ submission.student_id }}"
+                                        >
+                                        <button
+                                            type="button"
+                                            class="marks-button"
+                                            onclick="saveMarks({{ assignment.assignment_id }}, {{ submission.student_id }}, {{ assignment.total_marks }})"
+                                            id="marks-button-{{ assignment.assignment_id }}-{{ submission.student_id }}"
+                                        >
+                                            Save Marks
+                                        </button>
+                                        <span class="marks-note" id="marks-status-{{ assignment.assignment_id }}-{{ submission.student_id }}"></span>
+                                    </div>
+                                {% else %}
+                                    <p class="submission-meta" style="margin-top: 12px;">Marks cannot be saved until the submission table includes the marks column.</p>
+                                {% endif %}
+                            </article>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="empty-state" style="margin-top: 18px;">
+                        No students have submitted this assignment yet.
+                    </div>
+                {% endif %}
+            </section>
+        {% endfor %}
+    {% else %}
+        <div class="empty-state">
+            You have not created any assignments yet.
+        </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    function getCsrfToken() {
+        const cookieValue = document.cookie
+            .split('; ')
+            .find(row => row.startsWith('csrftoken='));
+        return cookieValue ? decodeURIComponent(cookieValue.split('=')[1]) : '';
+    }
+
+    async function saveMarks(assignmentId, studentId, totalMarks) {
+        const input = document.getElementById(`marks-input-${assignmentId}-${studentId}`);
+        const button = document.getElementById(`marks-button-${assignmentId}-${studentId}`);
+        const status = document.getElementById(`marks-status-${assignmentId}-${studentId}`);
+        const marksDisplay = document.getElementById(`marks-display-${assignmentId}-${studentId}`);
+        const percentageDisplay = document.getElementById(`percentage-display-${assignmentId}-${studentId}`);
+
+        if (!input || !button || !status) {
+            return;
+        }
+
+        const marksValue = input.value.trim();
+        if (marksValue === '') {
+            status.textContent = 'Enter marks first.';
+            return;
+        }
+
+        const numericMarks = Number(marksValue);
+        if (Number.isNaN(numericMarks) || numericMarks < 0 || numericMarks > Number(totalMarks)) {
+            status.textContent = `Marks must be between 0 and ${totalMarks}.`;
+            return;
+        }
+
+        button.disabled = true;
+        status.textContent = 'Saving...';
+
+        try {
+            const response = await fetch("{% url 'grade_assignment_submission' %}", {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRFToken': getCsrfToken(),
+                },
+                body: JSON.stringify({
+                    assignment_id: assignmentId,
+                    student_id: studentId,
+                    marks_obtained: numericMarks,
+                }),
+            });
+
+            const payload = await response.json();
+            if (!response.ok || !payload.success) {
+                throw new Error(payload.message || 'Unable to save marks.');
+            }
+
+            input.value = payload.marks_obtained;
+            if (marksDisplay) {
+                marksDisplay.textContent = `Marks: ${payload.marks_obtained}`;
+            }
+            if (percentageDisplay) {
+                percentageDisplay.textContent = `Percentage: ${payload.percentage}%`;
+            }
+            status.textContent = 'Marks saved.';
+        } catch (error) {
+            status.textContent = error.message || 'Unable to save marks.';
+        } finally {
+            button.disabled = false;
+        }
+    }
+</script>
+{% endblock %}

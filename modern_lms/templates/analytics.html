@@ -1,0 +1,268 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Student Analytics - LearnSync AI{% endblock %}
+
+{% block extra_css %}
+<style>
+        .analytics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: var(--spacing-lg);
+            margin-bottom: var(--spacing-xl);
+        }
+        
+        .metric-card {
+            background: white;
+            padding: var(--spacing-lg);
+            border-radius: var(--radius-lg);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            text-align: center;
+        }
+        
+        .metric-value {
+            font-size: 2.5rem;
+            font-weight: 800;
+            margin: var(--spacing-sm) 0;
+        }
+        
+        .weakness-list {
+            list-style: none;
+        }
+        
+        .weakness-item {
+            padding: var(--spacing-md);
+            margin-bottom: var(--spacing-sm);
+            background: white;
+            border-radius: var(--radius-md);
+            border-left: 4px solid var(--danger);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .chart-container {
+            background: white;
+            padding: var(--spacing-xl);
+            border-radius: var(--radius-lg);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            margin-bottom: var(--spacing-lg);
+        }
+</style>
+{% endblock %}
+
+{% block content %}
+
+    <!-- Main Content -->
+    <div class="container">
+        <!-- Key Metrics -->
+        <div class="analytics-grid">
+            <div class="metric-card animate-slideUp">
+                <h3 class="text-gray-600">Overall Progress</h3>
+                <div class="metric-value text-gradient">{{ overall_progress }}%</div>
+            </div>
+            <div class="metric-card animate-slideUp">
+                <h3 class="text-gray-600">Quiz Performance</h3>
+                <div class="metric-value" style="color: var(--warning);">{{ avg_quiz_score }}%</div>
+            </div>
+            <div class="metric-card animate-slideUp">
+                <h3 class="text-gray-600">Study Time (This Week)</h3>
+                <div class="metric-value" style="color: var(--info);">{{ this_week_hours }}h</div>
+            </div>
+            <div class="metric-card animate-slideUp">
+                <h3 class="text-gray-600">Courses Completed</h3>
+                <div class="metric-value" style="color: var(--success);">{{ mastered_topics_count }}</div>
+            </div>
+        </div>
+
+        <!-- Weak Topic Detection -->
+        <div class="grid grid-2 mb-4">
+            <div class="glass-card animate-slideUp">
+                <h2 class="mb-3">🔴 Weak Topics Detected</h2>
+                <ul class="weakness-list">
+                    {% for topic in weak_topics %}
+                    <li class="weakness-item">
+                        <div>
+                            <h4>{{ topic }}</h4>
+                            <p class="text-sm">Improvement recommended</p>
+                        </div>
+                    </li>
+                    {% empty %}
+                    <li class="text-center py-4 text-gray-600">No weak topics detected. Great job!</li>
+                    {% endfor %}
+                </ul>
+            </div>
+
+        </div>
+
+        <!-- Detailed Analytics Charts -->
+        <div class="chart-container animate-slideUp">
+            <h2 class="mb-3">📈 Weekly Learning Activity</h2>
+            <p class="text-gray-600 mb-4">Your study time over the last 7 days</p>
+            <canvas id="activityChart" width="1000" height="300"></canvas>
+        </div>
+
+        <div class="chart-container animate-slideUp">
+            <h2 class="mb-3">🎯 Topic Mastery Trend</h2>
+            <p class="text-gray-600 mb-4">Mastery level across your courses</p>
+            <canvas id="masteryChart" width="1000" height="300"></canvas>
+        </div>
+
+        <!-- Performance History -->
+        <div class="glass-card animate-slideUp">
+            <h2 class="mb-3">📅 Performance History (Last 30 Days)</h2>
+            <div class="grid grid-3">
+                <div class="metric-card">
+                    <h4>Average Quiz Score</h4>
+                    <div class="metric-value" style="color: var(--warning);">{{ avg_quiz_score }}%</div>
+                    <p class="text-sm">Target: 80%</p>
+                </div>
+                <div class="metric-card">
+                    <h4>Completion Rate</h4>
+                    <div class="metric-value" style="color: var(--success);">{{ completion_rate }}%</div>
+                    <p class="text-sm">Started vs Completed</p>
+                </div>
+                <div class="metric-card">
+                    <h4>Consistency Score</h4>
+                    <div class="metric-value" style="color: var(--info);">{{ consistency_score }}/10</div>
+                    <p class="text-sm">Based on daily activity</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div class="toast-container" id="toast-container"></div>
+
+{# Use Django's json_script to safely pass data to JavaScript #}
+{{ weekly_activity|json_script:"weekly-activity-data" }}
+{{ mastery_data|json_script:"mastery-data" }}
+
+    <script src="{% static 'js/main.js' %}"></script>
+    <script>
+        // Parse Django data
+        const weeklyActivity = JSON.parse(document.getElementById('weekly-activity-data').textContent);
+        const masteryData = JSON.parse(document.getElementById('mastery-data').textContent);
+
+        // Draw Performance Chart (Simplified Trend)
+        function drawPerformanceChart() {
+            const canvas = document.getElementById('performanceChart');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            const padding = 50;
+            const width = canvas.width - padding * 2;
+            const height = canvas.height - padding * 2;
+            
+            // Sample relationship data
+            const data = [{x: 2, y: 40}, {x: 4, y: 55}, {x: 6, y: 65}, {x: 8, y: 70}, {x: 10, y: 85}];
+            
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.beginPath();
+            ctx.moveTo(padding, padding);
+            ctx.lineTo(padding, canvas.height - padding);
+            ctx.lineTo(canvas.width - padding, canvas.height - padding);
+            ctx.strokeStyle = '#E5E7EB';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            
+            ctx.beginPath();
+            data.forEach((p, i) => {
+                const x = padding + (p.x / 12) * width;
+                const y = canvas.height - padding - (p.y / 100) * height;
+                if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+            });
+            ctx.strokeStyle = '#7C3AED';
+            ctx.lineWidth = 3;
+            ctx.stroke();
+        }
+
+        // Draw Activity Chart
+        function drawActivityChart() {
+            const canvas = document.getElementById('activityChart');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            const padding = 60;
+            const width = canvas.width - padding * 2;
+            const height = canvas.height - padding * 2;
+            
+            const days = weeklyActivity.map(d => d.day);
+            const hours = weeklyActivity.map(d => d.hours);
+            const maxH = Math.max(...hours, 1);
+            
+            const barW = (width / days.length) * 0.6;
+            const gap = (width / days.length) * 0.4;
+
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // Grid
+            for(let i=0; i<=5; i++) {
+                const y = padding + (i/5) * height;
+                ctx.beginPath();
+                ctx.moveTo(padding, y);
+                ctx.lineTo(canvas.width - padding, y);
+                ctx.strokeStyle = '#E5E7EB';
+                ctx.stroke();
+            }
+
+            days.forEach((day, i) => {
+                const x = padding + i * (barW + gap) + gap/2;
+                const h = (hours[i] / maxH) * height;
+                const y = canvas.height - padding - h;
+                
+                ctx.fillStyle = '#7C3AED';
+                ctx.fillRect(x, y, barW, h);
+                
+                ctx.fillStyle = '#1F2937';
+                ctx.textAlign = 'center';
+                ctx.fillText(day, x + barW/2, canvas.height - padding + 20);
+                ctx.fillText(hours[i] + 'h', x + barW/2, y - 10);
+            });
+        }
+
+        // Draw Mastery Chart
+        function drawMasteryChart() {
+            const canvas = document.getElementById('masteryChart');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            const padding = 60;
+            const width = canvas.width - padding * 2;
+            const height = canvas.height - padding * 2;
+            
+            const labels = masteryData.map(m => m.course);
+            const scores = masteryData.map(m => m.score);
+            
+            if (labels.length === 0) {
+                ctx.fillText("No data available", canvas.width/2, canvas.height/2);
+                return;
+            }
+
+            const barW = (width / labels.length) * 0.5;
+            const gap = (width / labels.length) * 0.5;
+
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            labels.forEach((label, i) => {
+                const x = padding + i * (barW + gap) + gap/2;
+                const h = (scores[i] / 100) * height;
+                const y = canvas.height - padding - h;
+                
+                ctx.fillStyle = scores[i] >= 80 ? '#10B981' : (scores[i] >= 50 ? '#F59E0B' : '#EF4444');
+                ctx.fillRect(x, y, barW, h);
+                
+                ctx.fillStyle = '#1F2937';
+                ctx.textAlign = 'center';
+                // Truncate label if too long
+                const displayLabel = label.length > 10 ? label.substring(0, 8) + '..' : label;
+                ctx.fillText(displayLabel, x + barW/2, canvas.height - padding + 20);
+                ctx.fillText(scores[i] + '%', x + barW/2, y - 10);
+            });
+        }
+
+        window.addEventListener('load', () => {
+            drawPerformanceChart();
+            drawActivityChart();
+            drawMasteryChart();
+        });
+    </script>
+
+{% endblock %}

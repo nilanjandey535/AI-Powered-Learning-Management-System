@@ -1,0 +1,103 @@
+/* ========================================
+   Teacher Module - Emerald Green + Cyan Theme
+   ======================================== */
+
+:root {
+    /* Teacher Theme Colors */
+    --teacher-primary: #059669;
+    --teacher-secondary: #06B6D4;
+    --teacher-gradient: linear-gradient(135deg, #059669 0%, #06B6D4 100%);
+    --teacher-light: rgba(5, 150, 105, 0.1);
+    --teacher-accent: rgba(6, 182, 212, 0.1);
+}
+
+/* Teacher Navigation */
+.teacher-navbar {
+    background: var(--teacher-gradient);
+}
+
+/* Teacher Cards */
+.teacher-card {
+    border-left: 4px solid var(--teacher-primary);
+}
+
+.teacher-stat-card {
+    background: linear-gradient(135deg, rgba(5, 150, 105, 0.05), rgba(6, 182, 212, 0.05));
+    border: 1px solid rgba(5, 150, 105, 0.2);
+}
+
+/* Teacher Buttons */
+.teacher-btn {
+    background: var(--teacher-gradient);
+}
+
+.teacher-btn:hover {
+    box-shadow: 0 6px 20px rgba(5, 150, 105, 0.4);
+}
+
+/* Teacher Badges */
+.teacher-badge {
+    background: var(--teacher-light);
+    color: var(--teacher-primary);
+}
+
+/* Risk Heatmap */
+.risk-heatmap {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(60px, 1fr));
+    gap: 8px;
+}
+
+.risk-cell {
+    padding: 12px;
+    border-radius: 8px;
+    text-align: center;
+    font-weight: 600;
+    font-size: 0.85rem;
+    transition: all 0.3s ease;
+    cursor: pointer;
+}
+
+.risk-cell:hover {
+    transform: scale(1.1);
+}
+
+.risk-low {
+    background: rgba(16, 185, 129, 0.2);
+    color: #059669;
+}
+
+.risk-medium {
+    background: rgba(245, 158, 11, 0.2);
+    color: #D97706;
+}
+
+.risk-high {
+    background: rgba(239, 68, 68, 0.2);
+    color: #DC2626;
+}
+
+/* Student List */
+.student-list-item {
+    padding: 16px;
+    border-radius: 12px;
+    background: white;
+    margin-bottom: 12px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+    transition: all 0.3s ease;
+    cursor: pointer;
+}
+
+.student-list-item:hover {
+    transform: translateX(8px);
+    box-shadow: 0 4px 16px rgba(0,0,0,0.12);
+}
+
+/* AI Alert Panel */
+.ai-alert {
+    padding: 16px;
+    background: linear-gradient(135deg, rgba(245, 158, 11, 0.1), rgba(239, 68, 68, 0.1));
+    border-left: 4px solid #F59E0B;
+    border-radius: 12px;
+    margin-bottom: 12px;
+}

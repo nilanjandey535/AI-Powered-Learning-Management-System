@@ -1,0 +1,858 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Assessment Center - LearnSync AI{% endblock %}
+
+{% block extra_css %}
+<style>
+        .quiz-container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        
+        .quiz-header {
+            background: white;
+            padding: var(--spacing-xl);
+            border-radius: var(--radius-lg);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            margin-bottom: var(--spacing-lg);
+        }
+        
+        .quiz-progress {
+            display: flex;
+            align-items: center;
+            gap: var(--spacing-md);
+            margin: var(--spacing-md) 0;
+        }
+        
+        .question-card {
+            background: white;
+            padding: var(--spacing-xl);
+            border-radius: var(--radius-lg);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            margin-bottom: var(--spacing-lg);
+            animation: fadeInUp 0.5s ease;
+        }
+        
+        .question-number {
+            display: inline-block;
+            padding: var(--spacing-xs) var(--spacing-md);
+            background: var(--gradient-primary);
+            color: white;
+            border-radius: var(--radius-md);
+            font-weight: 600;
+            margin-bottom: var(--spacing-md);
+        }
+        
+        .difficulty-badge {
+            display: inline-block;
+            padding: var(--spacing-xs) var(--spacing-md);
+            border-radius: var(--radius-md);
+            font-weight: 600;
+            margin-left: var(--spacing-sm);
+        }
+        
+        .difficulty-easy {
+            background: rgba(16, 185, 129, 0.1);
+            color: var(--success);
+        }
+        
+        .difficulty-medium {
+            background: rgba(245, 158, 11, 0.1);
+            color: var(--warning);
+        }
+        
+        .difficulty-hard {
+            background: rgba(239, 68, 68, 0.1);
+            color: var(--danger);
+        }
+        
+        .timer {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--primary-purple);
+            text-align: right;
+        }
+        
+        .result-card {
+            background: linear-gradient(135deg, rgba(124, 58, 237, 0.1), rgba(30, 58, 138, 0.1));
+            padding: var(--spacing-xl);
+            border-radius: var(--radius-lg);
+            text-align: center;
+            animation: fadeInUp 0.5s ease;
+        }
+        
+        .score-circle {
+            width: 200px;
+            height: 200px;
+            margin: var(--spacing-lg) auto;
+            position: relative;
+        }
+        
+        .quiz-option-interactive {
+            padding: var(--spacing-lg);
+            margin-bottom: var(--spacing-md);
+            background: white;
+            border: 3px solid #E5E7EB;
+            border-radius: var(--radius-md);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 1.1rem;
+        }
+        
+        .quiz-option-interactive:hover {
+            border-color: var(--primary-purple);
+            background: rgba(124, 58, 237, 0.05);
+            transform: translateX(8px);
+        }
+        
+        .quiz-option-interactive.selected {
+            border-color: var(--primary-purple);
+            background: rgba(124, 58, 237, 0.1);
+        }
+        
+        .quiz-option-interactive.correct {
+            border-color: var(--success);
+            background: rgba(16, 185, 129, 0.1);
+        }
+        
+        .quiz-option-interactive.incorrect {
+            border-color: var(--danger);
+            background: rgba(239, 68, 68, 0.1);
+        }
+        
+        .insight-box {
+            background: white;
+            padding: var(--spacing-lg);
+            border-radius: var(--radius-md);
+            border-left: 4px solid var(--primary-purple);
+            margin: var(--spacing-lg) 0;
+        }
+
+        .assignment-section {
+            background: white;
+            padding: var(--spacing-xl);
+            border-radius: var(--radius-lg);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+            margin-bottom: var(--spacing-lg);
+        }
+
+        .assignment-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: var(--spacing-lg);
+        }
+
+        .assignment-card {
+            border: 1px solid #E5E7EB;
+            border-radius: var(--radius-md);
+            padding: var(--spacing-lg);
+            background: #F9FAFB;
+        }
+
+        .assignment-meta {
+            font-size: 0.95rem;
+            color: #6B7280;
+            margin: var(--spacing-xs) 0;
+        }
+
+        .assignment-status {
+            display: inline-block;
+            padding: 6px 12px;
+            border-radius: 999px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            margin-bottom: var(--spacing-sm);
+        }
+
+        .assignment-status-pending {
+            background: rgba(245, 158, 11, 0.12);
+            color: #B45309;
+        }
+
+        .assignment-status-submitted {
+            background: rgba(16, 185, 129, 0.12);
+            color: #047857;
+        }
+
+        .assignment-empty {
+            background: rgba(124, 58, 237, 0.08);
+            border: 1px dashed rgba(124, 58, 237, 0.25);
+            border-radius: var(--radius-md);
+            padding: var(--spacing-xl);
+            text-align: center;
+            color: #4B5563;
+        }
+
+        .assignment-warning {
+            margin-top: var(--spacing-md);
+            padding: var(--spacing-md);
+            background: rgba(239, 68, 68, 0.08);
+            border-left: 4px solid var(--danger);
+            border-radius: var(--radius-md);
+            color: #B91C1C;
+        }
+
+        .assignment-modal {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.55);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            padding: 24px;
+        }
+
+        .assignment-modal-content {
+            width: 100%;
+            max-width: 720px;
+            max-height: 90vh;
+            overflow-y: auto;
+            background: white;
+            border-radius: 20px;
+            padding: 28px;
+            box-shadow: 0 20px 60px rgba(15, 23, 42, 0.25);
+        }
+
+        .assignment-textarea,
+        .assignment-input {
+            width: 100%;
+            border: 2px solid #E5E7EB;
+            border-radius: 12px;
+            padding: 14px;
+            font: inherit;
+            margin-top: 8px;
+        }
+
+        .assignment-textarea {
+            min-height: 180px;
+            resize: vertical;
+        }
+</style>
+{% endblock %}
+
+{% block content %}
+
+    <!-- Main Content -->
+    <div class="container">
+        <div class="quiz-container">
+            <div class="assignment-section animate-slideUp">
+                <div class="flex-between mb-3">
+                    <div>
+                        <h1 class="text-gradient mb-2">Assignments</h1>
+                        <p>See the assignments given to your class and submit your work from here.</p>
+                    </div>
+                </div>
+
+                {% if student_assignments %}
+                <div class="assignment-grid">
+                    {% for assignment in student_assignments %}
+                    <div class="assignment-card" data-assignment-card="{{ assignment.assignment_id }}">
+                        <span id="assignment-status-{{ assignment.assignment_id }}" class="assignment-status {% if assignment.has_submission %}assignment-status-submitted{% else %}assignment-status-pending{% endif %}">
+                            {% if assignment.has_submission %}Submitted{% else %}Pending{% endif %}
+                        </span>
+                        <h3 class="mb-2">{{ assignment.title }}</h3>
+                        <p class="assignment-meta"><strong>Course:</strong> {{ assignment.course_title }}</p>
+                        <p class="assignment-meta"><strong>Class:</strong> {{ assignment.class_name }}</p>
+                        <p class="assignment-meta"><strong>Teacher:</strong> {{ assignment.teacher_name }}</p>
+                        <p class="assignment-meta"><strong>Type:</strong> {{ assignment.assignment_type|title }}</p>
+                        <p class="assignment-meta"><strong>Total Marks:</strong> {{ assignment.total_marks }}</p>
+                        <p class="assignment-meta"><strong>Due Date:</strong> {{ assignment.due_date_display }}</p>
+                        <p class="mt-3">{{ assignment.description|truncatechars:180 }}</p>
+                        <p class="assignment-meta mt-3" id="assignment-submitted-at-{{ assignment.assignment_id }}">
+                            {% if assignment.has_submission %}Last Submitted: {{ assignment.submitted_at }}{% else %}Not submitted yet{% endif %}
+                        </p>
+                        {% if assignment.feedback %}
+                        <p class="assignment-meta" id="assignment-feedback-{{ assignment.assignment_id }}">Feedback: {{ assignment.feedback }}</p>
+                        {% else %}
+                        <p class="assignment-meta" id="assignment-feedback-{{ assignment.assignment_id }}"></p>
+                        {% endif %}
+                        <button
+                            class="btn btn-primary mt-3"
+                            style="width: 100%;"
+                            id="assignment-button-{{ assignment.assignment_id }}"
+                            onclick="openAssignmentModal({{ assignment.assignment_id }})"
+                            {% if not assignment_submission_enabled %}disabled{% endif %}
+                        >
+                            {% if assignment.has_submission %}Update Submission{% else %}Start Assignment{% endif %}
+                        </button>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="assignment-empty">
+                    <h3 class="mb-2">No assignments yet</h3>
+                    <p>Your teachers have not assigned any classwork to you yet.</p>
+                </div>
+                {% endif %}
+
+                {% if not assignment_submission_enabled %}
+                <div class="assignment-warning">
+                    Assignment submissions are not enabled in the database yet. Run the latest SQL migration to save student submissions.
+                </div>
+                {% endif %}
+            </div>
+
+            <div class="assignment-section animate-slideUp">
+                <div class="flex-between mb-3">
+                    <div>
+                        <h1 class="text-gradient mb-2">Quizzes</h1>
+                        <p>Quizzes for topics you have unlocked in your courses.</p>
+                    </div>
+                </div>
+
+                {% if available_quizzes %}
+                <div class="assignment-grid">
+                    {% for q in available_quizzes %}
+                    <div class="assignment-card">
+                        <span class="assignment-status {{ q.status_class }}">{{ q.status_label }}</span>
+                        <h3 class="mb-2">{{ q.title }}</h3>
+                        <p class="assignment-meta"><strong>Course:</strong> {{ q.course_title }}</p>
+                        <p class="assignment-meta"><strong>Topic:</strong> {{ q.topic_title }}</p>
+                        <p class="assignment-meta"><strong>Questions:</strong> {{ q.question_count }}</p>
+                        <p class="assignment-meta"><strong>Total Marks:</strong> {{ q.total_marks }}</p>
+                        {% if q.has_attempt %}
+                        <p class="assignment-meta"><strong>Marks Obtained:</strong> {{ q.marks_obtained }}</p>
+                        <p class="assignment-meta"><strong>Percentage:</strong> {{ q.percentage }}%</p>
+                        <p class="assignment-meta"><strong>Submitted:</strong> {{ q.attempt_date }}</p>
+                        <p class="assignment-meta mt-3" style="color: #047857; font-weight: 600;">You have already completed this quiz. Retake is not allowed.</p>
+                        <button class="btn btn-outline mt-3" style="width: 100%; opacity: 0.7; cursor: not-allowed;" disabled>
+                            Already Submitted
+                        </button>
+                        {% else %}
+                        <p class="assignment-meta mt-3" style="color: #B45309; font-weight: 600;">Single chance only. Once you start and submit, you cannot take this quiz again.</p>
+                        <a class="btn btn-primary mt-3" style="width: 100%;" href="{% url 'take_quiz' q.quiz_id %}">
+                            Start Quiz
+                        </a>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="assignment-empty">
+                    <h3 class="mb-2">No quizzes unlocked yet</h3>
+                    <p>As you progress through topics, relevant quizzes will appear here.</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div id="assignment-modal" class="assignment-modal">
+        <div class="assignment-modal-content">
+            <div class="flex-between mb-3">
+                <div>
+                    <h2 id="assignment-modal-title">Assignment Submission</h2>
+                    <p id="assignment-modal-meta" class="assignment-meta"></p>
+                </div>
+                <button class="btn btn-outline" onclick="closeAssignmentModal()">Close</button>
+            </div>
+
+            <div class="glass-card mb-3">
+                <h3 class="mb-2">Instructions</h3>
+                <p id="assignment-modal-description"></p>
+            </div>
+
+            <div class="mb-3">
+                <label for="assignment-submission-text"><strong>Your Work</strong></label>
+                <textarea
+                    id="assignment-submission-text"
+                    class="assignment-textarea"
+                    placeholder="Write your assignment answer, explanation, or solution here..."
+                ></textarea>
+            </div>
+
+            <div class="mb-3">
+                <label for="assignment-reference-link"><strong>Reference Link</strong></label>
+                <input
+                    id="assignment-reference-link"
+                    class="assignment-input"
+                    type="url"
+                    placeholder="Optional: paste a GitHub, Google Drive, or other reference link"
+                >
+            </div>
+
+            <div class="mb-3">
+                <label for="assignment-file"><strong>Upload File</strong></label>
+                <input
+                    id="assignment-file"
+                    class="assignment-input"
+                    type="file"
+                    accept=".pdf,.doc,.docx,.txt,.zip,.rar,.png,.jpg,.jpeg"
+                >
+                <p class="assignment-meta" id="assignment-file-note">Optional: upload a document or image for this assignment.</p>
+            </div>
+
+            <div class="insight-box">
+                <h4 class="mb-2">Submission Tips</h4>
+                <p>Include your final answer, short explanation, and any important notes for your teacher. You can also add a link or upload a document when needed.</p>
+            </div>
+
+            <div class="flex-gap">
+                <button class="btn btn-primary" id="assignment-submit-button" onclick="submitAssignment()">Submit Assignment</button>
+                <button class="btn btn-outline" onclick="closeAssignmentModal()">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+
+
+    <!-- Toast Container -->
+    <div class="toast-container" id="toast-container"></div>
+
+    <script src="static/js/main.js"></script>
+    {{ student_assignments|json_script:"assignment-data" }}
+    <script>
+        const assignmentSubmissionsEnabled = {{ assignment_submission_enabled|yesno:"true,false" }};
+        const assignmentsData = JSON.parse(document.getElementById('assignment-data').textContent);
+        let activeAssignmentId = null;
+
+        function getCsrfToken() {
+            const cookieValue = document.cookie
+                .split('; ')
+                .find(row => row.startsWith('csrftoken='));
+            return cookieValue ? decodeURIComponent(cookieValue.split('=')[1]) : '';
+        }
+
+        function getAssignmentById(assignmentId) {
+            return assignmentsData.find(assignment => assignment.assignment_id === assignmentId);
+        }
+
+        function openAssignmentModal(assignmentId) {
+            if (!assignmentSubmissionsEnabled) {
+                showToast('Run the latest SQL migration to enable assignment submissions.', 'warning');
+                return;
+            }
+
+            const assignment = getAssignmentById(assignmentId);
+            if (!assignment) {
+                showToast('Assignment details could not be loaded.', 'error');
+                return;
+            }
+
+            activeAssignmentId = assignmentId;
+            document.getElementById('assignment-modal-title').textContent = assignment.title;
+            document.getElementById('assignment-modal-meta').textContent =
+                `${assignment.course_title} | ${assignment.class_name} | Due: ${assignment.due_date_display}`;
+            document.getElementById('assignment-modal-description').textContent = assignment.description;
+            document.getElementById('assignment-submission-text').value = assignment.submission_text || '';
+            document.getElementById('assignment-reference-link').value = assignment.reference_link || '';
+            document.getElementById('assignment-file').value = '';
+            document.getElementById('assignment-file-note').textContent = assignment.file_name
+                ? `Current file: ${assignment.file_name}`
+                : 'Optional: upload a document or image for this assignment.';
+            document.getElementById('assignment-modal').style.display = 'flex';
+        }
+
+        function closeAssignmentModal() {
+            document.getElementById('assignment-modal').style.display = 'none';
+            activeAssignmentId = null;
+        }
+
+        function syncAssignmentCard(submission) {
+            const assignment = getAssignmentById(submission.assignment_id);
+            if (!assignment) {
+                return;
+            }
+
+            assignment.has_submission = true;
+            assignment.status = submission.status;
+            assignment.submission_text = submission.submission_text;
+            assignment.reference_link = submission.reference_link;
+            assignment.submitted_at = submission.submitted_at;
+            assignment.file_name = submission.file_name || '';
+            assignment.file_path = submission.file_path || '';
+
+            const statusElement = document.getElementById(`assignment-status-${submission.assignment_id}`);
+            const submittedElement = document.getElementById(`assignment-submitted-at-${submission.assignment_id}`);
+            const buttonElement = document.getElementById(`assignment-button-${submission.assignment_id}`);
+
+            if (statusElement) {
+                statusElement.textContent = 'Submitted';
+                statusElement.classList.remove('assignment-status-pending');
+                statusElement.classList.add('assignment-status-submitted');
+            }
+
+            if (submittedElement) {
+                submittedElement.textContent = `Last Submitted: ${submission.submitted_at}`;
+            }
+
+            if (buttonElement) {
+                buttonElement.textContent = 'Update Submission';
+            }
+        }
+
+        async function submitAssignment() {
+            if (!activeAssignmentId) {
+                return;
+            }
+
+            const submissionText = document.getElementById('assignment-submission-text').value.trim();
+            const referenceLink = document.getElementById('assignment-reference-link').value.trim();
+            const fileInput = document.getElementById('assignment-file');
+            const selectedFile = fileInput && fileInput.files.length ? fileInput.files[0] : null;
+
+            if (!submissionText && !referenceLink && !selectedFile) {
+                showToast('Add your assignment work, a reference link, or a file before submitting.', 'warning');
+                return;
+            }
+
+            const submitButton = document.getElementById('assignment-submit-button');
+            submitButton.disabled = true;
+            submitButton.textContent = 'Submitting...';
+
+            try {
+                let response;
+                if (selectedFile) {
+                    const formData = new FormData();
+                    formData.append('submission_text', submissionText);
+                    formData.append('reference_link', referenceLink);
+                    formData.append('submission_file', selectedFile);
+                    response = await fetch(`/submit-assignment/${activeAssignmentId}/`, {
+                        method: 'POST',
+                        headers: {
+                            'X-CSRFToken': getCsrfToken(),
+                        },
+                        body: formData,
+                    });
+                } else {
+                    response = await fetch(`/submit-assignment/${activeAssignmentId}/`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-CSRFToken': getCsrfToken(),
+                        },
+                        body: JSON.stringify({
+                            submission_text: submissionText,
+                            reference_link: referenceLink,
+                        }),
+                    });
+                }
+
+                const payload = await response.json();
+
+                if (!response.ok || !payload.success) {
+                    throw new Error(payload.message || 'Unable to submit assignment.');
+                }
+
+                syncAssignmentCard(payload.submission);
+                closeAssignmentModal();
+                showToast(payload.message, 'success');
+            } catch (error) {
+                showToast(error.message || 'Unable to submit assignment.', 'error');
+            } finally {
+                submitButton.disabled = false;
+                submitButton.textContent = 'Submit Assignment';
+            }
+        }
+
+        window.addEventListener('click', function(event) {
+            if (event.target && event.target.id === 'assignment-modal') {
+                closeAssignmentModal();
+            }
+        });
+
+        // Practice Data
+        const quizQuestions = [
+            {
+                question: "What is a closure in JavaScript?",
+                options: [
+                    "A way to close a browser window",
+                    "A function that remembers its outer variables",
+                    "A method to end a loop",
+                    "A type of error handling"
+                ],
+                correct: 1,
+                difficulty: "easy"
+            },
+            {
+                question: "What will this code output?\n\nfunction outer() {\n  let x = 10;\n  return function inner() {\n    console.log(x);\n  };\n}\n\nconst fn = outer();\nfn();",
+                options: [
+                    "undefined",
+                    "10",
+                    "Error",
+                    "null"
+                ],
+                correct: 1,
+                difficulty: "easy"
+            },
+            {
+                question: "Which of the following is NOT a use case for closures?",
+                options: [
+                    "Data privacy",
+                    "Function factories",
+                    "Increasing execution speed",
+                    "Event handlers"
+                ],
+                correct: 2,
+                difficulty: "medium"
+            },
+            {
+                question: "What is the output?\n\nfor (var i = 1; i <= 3; i++) {\n  setTimeout(() => console.log(i), 1000);\n}",
+                options: [
+                    "1, 2, 3",
+                    "4, 4, 4",
+                    "3, 3, 3",
+                    "Error"
+                ],
+                correct: 1,
+                difficulty: "medium"
+            },
+            {
+                question: "How can you fix the closure issue in loops?",
+                options: [
+                    "Use 'var' instead of 'let'",
+                    "Use 'let' or create a new scope with IIFE",
+                    "It cannot be fixed",
+                    "Use global variables"
+                ],
+                correct: 1,
+                difficulty: "medium"
+            },
+            {
+                question: "What does this code demonstrate?\n\nfunction createCounter() {\n  let count = 0;\n  return {\n    increment: () => ++count,\n    getCount: () => count\n  };\n}",
+                options: [
+                    "Recursion",
+                    "Module pattern with closure",
+                    "Prototype inheritance",
+                    "Async programming"
+                ],
+                correct: 1,
+                difficulty: "hard"
+            },
+            {
+                question: "What is a lexical environment?",
+                options: [
+                    "The physical location of code",
+                    "The environment where variables are stored in memory",
+                    "A browser feature",
+                    "A type of function"
+                ],
+                correct: 1,
+                difficulty: "hard"
+            },
+            {
+                question: "Can closures cause memory leaks?",
+                options: [
+                    "No, never",
+                    "Yes, if they hold references to large objects unnecessarily",
+                    "Only in old browsers",
+                    "Only with setTimeout"
+                ],
+                correct: 1,
+                difficulty: "hard"
+            }
+        ];
+
+        let currentQuestion = 0;
+        let score = 0;
+        let selectedQuestions = [];
+        let userAnswers = [];
+        let timerInterval;
+        let seconds = 0;
+        let questionCount = 10;
+
+        function selectQuestionCount(count) {
+            questionCount = count;
+            document.querySelectorAll('.flex-gap .btn').forEach(btn => {
+                btn.classList.remove('btn-primary');
+                btn.classList.add('btn-outline');
+            });
+            event.target.classList.remove('btn-outline');
+            event.target.classList.add('btn-primary');
+        }
+
+        function startQuiz() {
+            // Select random questions
+            selectedQuestions = quizQuestions.slice(0, questionCount);
+            currentQuestion = 0;
+            score = 0;
+            userAnswers = [];
+            seconds = 0;
+            
+            // Show quiz progress
+            document.getElementById('quiz-setup').classList.add('hidden');
+            document.getElementById('quiz-progress').classList.remove('hidden');
+            
+            // Start timer
+            startTimer();
+            
+            // Load first question
+            loadQuestion();
+        }
+
+        function startTimer() {
+            timerInterval = setInterval(() => {
+                seconds++;
+                const minutes = Math.floor(seconds / 60);
+                const secs = seconds % 60;
+                document.getElementById('timer').textContent = 
+                    `${String(minutes).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+            }, 1000);
+        }
+
+        function loadQuestion() {
+            if (currentQuestion >= selectedQuestions.length) {
+                endQuiz();
+                return;
+            }
+            
+            const question = selectedQuestions[currentQuestion];
+            const container = document.getElementById('question-container');
+            
+            // Update progress
+            document.getElementById('question-counter').textContent = 
+                `Question ${currentQuestion + 1} of ${selectedQuestions.length}`;
+            document.getElementById('quiz-progress-bar').style.width = 
+                `${((currentQuestion + 1) / selectedQuestions.length) * 100}%`;
+            
+            // Build question HTML
+            let html = `
+                <div class="question-card">
+                    <div class="flex-between mb-3">
+                        <span class="question-number">Question ${currentQuestion + 1}</span>
+                        <span class="difficulty-badge difficulty-${question.difficulty}">
+                            ${question.difficulty.toUpperCase()}
+                        </span>
+                    </div>
+                    <h3 class="mb-4" style="white-space: pre-line;">${question.question}</h3>
+            `;
+            
+            question.options.forEach((option, index) => {
+                html += `
+                    <div class="quiz-option-interactive" onclick="selectAnswer(${index})">
+                        ${String.fromCharCode(65 + index)}) ${option}
+                    </div>
+                `;
+            });
+            
+            html += `
+                    <button class="btn btn-primary mt-3" style="width: 100%;" onclick="nextQuestion()" id="next-btn" disabled>
+                        ${currentQuestion < selectedQuestions.length - 1 ? 'Next Question →' : 'Finish Practice →'}
+                    </button>
+                </div>
+            `;
+            
+            container.innerHTML = html;
+        }
+
+        let selectedAnswer = null;
+
+        function selectAnswer(index) {
+            selectedAnswer = index;
+            
+            // Visual feedback
+            document.querySelectorAll('.quiz-option-interactive').forEach((opt, i) => {
+                opt.classList.remove('selected');
+                if (i === index) {
+                    opt.classList.add('selected');
+                }
+            });
+            
+            document.getElementById('next-btn').disabled = false;
+        }
+
+        function nextQuestion() {
+            if (selectedAnswer === null) return;
+            
+            // Record answer
+            userAnswers.push(selectedAnswer);
+            
+            // Check if correct
+            if (selectedAnswer === selectedQuestions[currentQuestion].correct) {
+                score++;
+            }
+            
+            // Move to next question
+            currentQuestion++;
+            selectedAnswer = null;
+            
+            if (currentQuestion < selectedQuestions.length) {
+                loadQuestion();
+            } else {
+                endQuiz();
+            }
+        }
+
+        function endQuiz() {
+            clearInterval(timerInterval);
+            
+            document.getElementById('quiz-progress').classList.add('hidden');
+            document.getElementById('quiz-results').classList.remove('hidden');
+            
+            // Update results
+            document.getElementById('score-text').textContent = 
+                `You scored ${score}/${selectedQuestions.length}`;
+            
+            // Generate AI insight
+            const percentage = (score / selectedQuestions.length) * 100;
+            let message, insight;
+            
+            if (percentage >= 80) {
+                message = "Excellent! You've mastered this topic! 🎉";
+                insight = "You have a strong understanding of closures. Ready to move to advanced topics!";
+            } else if (percentage >= 60) {
+                message = "Good job! Keep practicing! 👍";
+                insight = "You understand basics but need more practice with advanced patterns.";
+            } else if (percentage >= 40) {
+                message = "Not bad, but there's room for improvement 📚";
+                insight = "You understand basics but struggle with complex closure scenarios. Review recommended!";
+            } else {
+                message = "Keep learning! Practice makes perfect 💪";
+                insight = "You need to review the fundamentals of closures. Check out the learning materials!";
+            }
+            
+            document.getElementById('performance-message').textContent = message;
+            document.getElementById('ai-insight-text').textContent = insight;
+            
+            // Draw score circle
+            drawScoreCircle(percentage);
+            
+            // Show toast
+            showToast('Practice completed! Check your results.', 'success');
+        }
+
+        function drawScoreCircle(percentage) {
+            const canvas = document.getElementById('scoreCanvas');
+            if (!canvas) return;
+            
+            const ctx = canvas.getContext('2d');
+            const centerX = canvas.width / 2;
+            const centerY = canvas.height / 2;
+            const radius = 80;
+            
+            // Clear canvas
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // Background circle
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, radius, 0, Math.PI * 2);
+            ctx.strokeStyle = '#E5E7EB';
+            ctx.lineWidth = 12;
+            ctx.stroke();
+            
+            // Progress circle
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, radius, -Math.PI / 2, (percentage / 100) * Math.PI * 2 - Math.PI / 2);
+            
+            let color;
+            if (percentage >= 80) color = '#10B981';
+            else if (percentage >= 60) color = '#F59E0B';
+            else color = '#EF4444';
+            
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 12;
+            ctx.lineCap = 'round';
+            ctx.stroke();
+            
+            // Text
+            ctx.font = 'bold 36px Inter';
+            ctx.fillStyle = '#1F2937';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(`${percentage}%`, centerX, centerY);
+        }
+    </script>
+
+{% endblock %}

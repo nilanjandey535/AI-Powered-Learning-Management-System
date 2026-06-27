@@ -1,0 +1,307 @@
+{% extends 'base_admin.html' %}
+{% load static %}
+
+{% block title %}Platform Management - Admin{% endblock %}
+
+{% block extra_css %}
+<style>
+    :root {
+        --admin-bg: #0F172A;
+        --admin-card-bg: #1E293B;
+        --admin-accent: #F97316;
+        --admin-accent-gradient: linear-gradient(135deg, #F97316, #EA580C);
+    }
+
+    .management-container {
+        padding: 30px;
+        max-width: 1400px;
+        margin: 0 auto;
+        color: white;
+    }
+
+    .management-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(450px, 1fr));
+        gap: 25px;
+        margin-bottom: 40px;
+    }
+
+    .management-card {
+        background: var(--admin-card-bg);
+        border-radius: 16px;
+        padding: 25px;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+    }
+
+    .management-card h2 {
+        font-size: 1.5rem;
+        margin-bottom: 20px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .form-group {
+        margin-bottom: 15px;
+    }
+
+    .form-group label {
+        display: block;
+        margin-bottom: 8px;
+        font-size: 0.9rem;
+        color: #94A3B8;
+    }
+
+    .form-control {
+        width: 100%;
+        padding: 12px;
+        background: rgba(15, 23, 42, 0.5);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 8px;
+        color: white;
+        font-size: 1rem;
+    }
+
+    .form-control:focus {
+        border-color: var(--admin-accent);
+        outline: none;
+    }
+
+    .btn-manage {
+        width: 100%;
+        padding: 12px;
+        background: var(--admin-accent-gradient);
+        color: white;
+        border: none;
+        border-radius: 8px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: transform 0.2s;
+        margin-top: 10px;
+    }
+
+    .btn-manage:hover {
+        transform: translateY(-2px);
+    }
+
+    .ai-insights-section {
+        background: linear-gradient(135deg, rgba(124, 58, 237, 0.1), rgba(67, 56, 202, 0.1));
+        border: 1px solid rgba(124, 58, 237, 0.3);
+        border-radius: 16px;
+        padding: 30px;
+        margin-top: 40px;
+    }
+
+    .insight-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 20px;
+        margin-top: 20px;
+    }
+
+    .insight-metric {
+        background: rgba(15, 23, 42, 0.4);
+        padding: 20px;
+        border-radius: 12px;
+        text-align: center;
+    }
+
+    .insight-value {
+        font-size: 2rem;
+        font-weight: 800;
+        background: linear-gradient(135deg, #A78BFA, #7C3AED);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+    }
+
+    .table-container {
+        overflow-x: auto;
+        margin-top: 20px;
+    }
+
+    table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+
+    th {
+        text-align: left;
+        padding: 12px;
+        color: #94A3B8;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    td {
+        padding: 12px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .topic-badge {
+        background: rgba(249, 115, 22, 0.1);
+        color: var(--admin-accent);
+        padding: 4px 8px;
+        border-radius: 4px;
+        font-size: 0.8rem;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="management-container">
+    <h1 class="mb-4">Platform Management</h1>
+
+    <div class="management-grid">
+        <!-- Enrollment & Assignment -->
+        <div class="management-card">
+            <h2>Student Enrollment</h2>
+            <form method="POST">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="enroll_student">
+                <div class="form-group">
+                    <label>Select Student</label>
+                    <select name="student_id" class="form-control" required>
+                        {% for student in students %}
+                        <option value="{{ student.user_id }}">{{ student.name }} ({{ student.email }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Select Course</label>
+                    <select name="course_id" class="form-control" required>
+                        {% for course in courses %}
+                        <option value="{{ course.course_id }}">{{ course.title }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Assign to Teacher</label>
+                    <select name="teacher_id" class="form-control" required>
+                        {% for teacher in teachers %}
+                        <option value="{{ teacher.user_id }}">{{ teacher.name }} ({{ teacher.specialization|default:"Faculty" }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Class/Section Name</label>
+                    <input type="text" name="class_name" class="form-control" placeholder="e.g. Morning Batch A">
+                </div>
+                <button type="submit" class="btn-manage">Enroll & Assign Student</button>
+            </form>
+        </div>
+
+        <!-- Class Creation -->
+        <div class="management-card">
+            <h2>Create New Class</h2>
+            <form method="POST">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="create_class">
+                <div class="form-group">
+                    <label>Assign Teacher</label>
+                    <select name="teacher_id" class="form-control" required>
+                        {% for teacher in teachers %}
+                        <option value="{{ teacher.user_id }}">{{ teacher.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Select Course</label>
+                    <select name="course_id" class="form-control" required>
+                        {% for course in courses %}
+                        <option value="{{ course.course_id }}">{{ course.title }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>New Class Name</label>
+                    <input type="text" name="class_name" class="form-control" required placeholder="e.g. Python Advanced 2026">
+                </div>
+                <button type="submit" class="btn-manage">Initialize Class</button>
+            </form>
+        </div>
+
+        <!-- Course Modification -->
+        <div class="management-card">
+            <h2>Course Settings</h2>
+            <form method="POST">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="modify_course">
+                <div class="form-group">
+                    <label>Select Course</label>
+                    <select name="course_id" class="form-control" required>
+                        {% for course in courses %}
+                        <option value="{{ course.course_id }}">{{ course.title }} (Current: {{ course.level|title }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Difficulty Level</label>
+                    <select name="difficulty" class="form-control" required>
+                        <option value="low">Beginner</option>
+                        <option value="medium">Intermediate</option>
+                        <option value="high">Advanced</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn-manage">Update Course Level</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Active Enrollments Table -->
+    <div class="management-card mt-4">
+        <h2>Recent Enrollments & Assignments</h2>
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Student</th>
+                        <th>Course</th>
+                        <th>Teacher</th>
+                        <th>Class</th>
+                        <th>Joined</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for entry in enrollments %}
+                    <tr>
+                        <td><strong>{{ entry.student.name }}</strong></td>
+                        <td>{{ entry.course.title }}</td>
+                        <td>{{ entry.teacher.name }}</td>
+                        <td><span class="topic-badge">{{ entry.class_name }}</span></td>
+                        <td style="color: #94A3B8;">{{ entry.created_at|date:"d M Y" }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="5" style="text-align: center; color: #94A3B8;">No active enrollments found.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- AI Insights Section -->
+    <div class="ai-insights-section">
+        <h2>Platform Insights</h2>
+        <p style="color: #A78BFA;">Platform and student performance.</p>
+        
+        <div class="insight-grid">
+            <div class="insight-metric">
+                <p style="color: #94A3B8;">At-Risk Students</p>
+                <div class="insight-value">{{ ai_insights.at_risk_count }}</div>
+                <p class="text-sm mt-1">Requires immediate intervention</p>
+            </div>
+            <div class="insight-metric">
+                <p style="color: #94A3B8;">Avg. Performance</p>
+                <div class="insight-value">{{ ai_insights.avg_performance }}%</div>
+                <p class="text-sm mt-1">Platform-wide mastery</p>
+            </div>
+            <div class="insight-metric">
+                <p style="color: #94A3B8;">Total Enrollments</p>
+                <div class="insight-value">{{ ai_insights.total_enrollments }}</div>
+                <p class="text-sm mt-1">Active learning paths</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

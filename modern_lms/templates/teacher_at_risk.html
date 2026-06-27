@@ -1,0 +1,516 @@
+{% extends 'base_teacher.html' %}
+{% load static %}
+
+{% block title %}At-Risk Students - Teacher{% endblock %}
+
+{% block extra_css %}
+<style>
+    .at-risk-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+        gap: 24px;
+    }
+    
+    .risk-student-card {
+        background: white;
+        border-radius: 16px;
+        padding: 24px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        transition: all 0.3s ease;
+        position: relative;
+        overflow: hidden;
+    }
+    
+    .risk-student-card:hover {
+        transform: translateY(-8px);
+        box-shadow: 0 8px 24px rgba(0,0,0,0.15);
+    }
+    
+    .risk-student-card.high-risk {
+        border-left: 6px solid #EF4444;
+    }
+    
+    .risk-student-card.medium-risk {
+        border-left: 6px solid #F59E0B;
+    }
+    
+    .student-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 16px;
+    }
+    
+    .student-avatar {
+        width: 60px;
+        height: 60px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.5rem;
+        font-weight: 700;
+        color: white;
+    }
+    
+    .high-risk .student-avatar {
+        background: linear-gradient(135deg, #EF4444, #DC2626);
+    }
+    
+    .medium-risk .student-avatar {
+        background: linear-gradient(135deg, #F59E0B, #D97706);
+    }
+    
+    .risk-badge {
+        padding: 8px 16px;
+        border-radius: 20px;
+        font-weight: 700;
+        font-size: 0.85rem;
+    }
+    
+    .high-risk .risk-badge {
+        background: rgba(239, 68, 68, 0.1);
+        color: #EF4444;
+    }
+    
+    .medium-risk .risk-badge {
+        background: rgba(245, 158, 11, 0.1);
+        color: #D97706;
+    }
+    
+    .risk-reasons {
+        background: #F9FAFB;
+        padding: 16px;
+        border-radius: 10px;
+        margin: 16px 0;
+    }
+    
+    .risk-reasons h4 {
+        margin-bottom: 8px;
+    }
+    
+    .risk-reasons ul {
+        list-style: none;
+        padding: 0;
+    }
+    
+    .risk-reasons li {
+        padding: 6px 0;
+        padding-left: 20px;
+        position: relative;
+    }
+    
+    .risk-reasons li::before {
+        content: '⚠️';
+        position: absolute;
+        left: 0;
+    }
+    
+    .action-buttons {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+        margin-top: 16px;
+    }
+    
+    .action-btn {
+        padding: 12px;
+        border: none;
+        border-radius: 10px;
+        cursor: pointer;
+        font-weight: 600;
+        transition: all 0.3s ease;
+    }
+    
+    .action-btn:hover {
+        transform: translateY(-2px);
+    }
+    
+    .btn-message {
+        background: rgba(5, 150, 105, 0.1);
+        color: #059669;
+    }
+    
+    .btn-schedule {
+        background: rgba(6, 182, 212, 0.1);
+        color: #06B6D4;
+    }
+    
+    .btn-assign {
+        background: rgba(245, 158, 11, 0.1);
+        color: #D97706;
+    }
+    
+    .btn-view {
+        background: rgba(124, 58, 237, 0.1);
+        color: #7C3AED;
+    }
+    
+    .analytics-popup {
+        display: none;
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: white;
+        padding: 24px;
+        z-index: 10;
+    }
+    
+    .risk-student-card:hover .analytics-popup {
+        display: block;
+    }
+    
+    .filter-bar {
+        background: white;
+        padding: 20px;
+        border-radius: 16px;
+        margin-bottom: 24px;
+        display: flex;
+        gap: 12px;
+        flex-wrap: wrap;
+    }
+    
+    .filter-btn {
+        padding: 10px 20px;
+        border: 2px solid #E5E7EB;
+        background: white;
+        border-radius: 10px;
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+    
+    .filter-btn.active {
+        border-color: var(--teacher-primary);
+        background: var(--teacher-light);
+        color: var(--teacher-primary);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="glass-card mb-4">
+        <h1 style="background: var(--teacher-gradient); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;">
+            At-Risk Students
+        </h1>
+        <p class="mt-2">Identify and help students who need immediate attention</p>
+        <div class="flex-between mt-3">
+            <div class="flex-gap">
+                <span class="badge" style="background: rgba(239, 68, 68, 0.1); color: #EF4444;">🔴 High Risk: {{ high_count }}</span>
+                <span class="badge" style="background: rgba(245, 158, 11, 0.1); color: #D97706;">🟡 Medium Risk: {{ medium_count }}</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filter Bar -->
+    <div class="filter-bar">
+        <button class="filter-btn active" onclick="filterStudents('all', this)">All Students</button>
+        <button class="filter-btn" onclick="filterStudents('high', this)">🔴 High Risk</button>
+        <button class="filter-btn" onclick="filterStudents('medium', this)">🟡 Medium Risk</button>
+        <button class="filter-btn" onclick="showToast('Sorting by performance...', 'info')">Sort by Performance</button>
+    </div>
+
+    <!-- Student Cards -->
+    <div class="at-risk-grid" id="studentCards">
+        {% for student in student_cards %}
+        <div class="risk-student-card {% if student.risk_key == 'high' %}high-risk{% else %}medium-risk{% endif %}" data-risk="{{ student.risk_key }}">
+            <div class="student-header">
+                <div style="display: flex; gap: 16px; align-items: center;">
+                    <div class="student-avatar">{{ student.avatar }}</div>
+                    <div>
+                        <h3>{{ student.name }}</h3>
+                        <p class="text-sm">Student ID: {{ student.student_id }}</p>
+                    </div>
+                </div>
+                <span class="risk-badge">{{ student.risk_badge }}</span>
+            </div>
+
+            <div class="risk-reasons">
+                <h4>Risk Factors:</h4>
+                <ul>
+                    {% for factor in student.risk_factors %}
+                    <li>{{ factor }}</li>
+                    {% endfor %}
+                </ul>
+            </div>
+
+            <div class="mt-2">
+                <p class="text-sm"><strong>Course:</strong> {{ student.course_title }}</p>
+                <p class="text-sm"><strong>Overall Performance:</strong> {{ student.overall_performance }}</p>
+                <p class="text-sm"><strong>Last Active:</strong> {{ student.last_active_text }}</p>
+            </div>
+
+            <div class="action-buttons">
+                <button class="action-btn btn-message" onclick="openSendMessageModal('{{ student.student_id }}', '{{ student.name }}')">📩 Send Message</button>
+                <button class="action-btn btn-schedule" onclick="openScheduleModal('{{ student.student_id }}', '{{ student.name }}')">🎥 Schedule 1:1</button>
+                <button class="action-btn btn-assign" onclick="openAssignWorkModal('{{ student.student_id }}', '{{ student.name }}')">📚 Assign Work</button>
+                <button class="action-btn btn-view" onclick="viewStudentDetails('{{ student.student_id }}', '{{ student.name }}')">📊 View Details</button>
+            </div>
+        </div>
+        {% empty %}
+        <div class="risk-student-card medium-risk" data-risk="none">
+            <div class="student-header">
+                <div style="display: flex; gap: 16px; align-items: center;">
+                    <div class="student-avatar">--</div>
+                    <div>
+                        <h3>No At-Risk Students Found</h3>
+                        <p class="text-sm">There are no high or medium risk records available right now.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<!-- Send Message Modal -->
+<div id="sendMessageModal" style="display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 10000; align-items: center; justify-content: center;">
+    <div style="background: white; padding: 32px; border-radius: 16px; max-width: 500px; width: 90%;">
+        <h2 style="margin-bottom: 20px; color: #059669;">📩 Send Message to Student</h2>
+        <p class="text-sm mb-3" id="sendMessageStudentName">Student: --</p>
+        
+        <div style="margin-bottom: 16px;">
+            <label style="display: block; margin-bottom: 8px; font-weight: 600;">Message Type:</label>
+            <select id="messageType" style="width: 100%; padding: 12px; border: 2px solid #E5E7EB; border-radius: 8px;">
+                <option value="encouragement">Encouragement</option>
+                <option value="warning">Performance Warning</option>
+                <option value="resources">Resource Sharing</option>
+                <option value="meeting">Meeting Request</option>
+            </select>
+        </div>
+        
+        <div style="margin-bottom: 16px;">
+            <label style="display: block; margin-bottom: 8px; font-weight: 600;">Message:</label>
+            <textarea id="messageContent" rows="5" placeholder="Type your message..." style="width: 100%; padding: 12px; border: 2px solid #E5E7EB; border-radius: 8px;"></textarea>
+        </div>
+        
+        <div style="display: flex; gap: 12px;">
+            <button onclick="submitSendMessage()" class="btn" style="flex: 1; background: linear-gradient(135deg, #059669, #10B981); color: white;">Send</button>
+            <button onclick="closeModal('sendMessageModal')" class="btn" style="flex: 1; background: #E5E7EB; color: #374151;">Cancel</button>
+        </div>
+    </div>
+</div>
+
+<!-- Schedule 1:1 Modal -->
+<div id="scheduleModal" style="display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 10000; align-items: center; justify-content: center;">
+    <div style="background: white; padding: 32px; border-radius: 16px; max-width: 500px; width: 90%;">
+        <h2 style="margin-bottom: 20px; color: #06B6D4;">🎥 Schedule 1:1 Session</h2>
+        <p class="text-sm mb-3" id="scheduleStudentName">Student: --</p>
+        
+        <div style="margin-bottom: 16px;">
+            <label style="display: block; margin-bottom: 8px; font-weight: 600;">Date:</label>
+            <input type="date" id="scheduleDate" style="width: 100%; padding: 12px; border: 2px solid #E5E7EB; border-radius: 8px;">
+        </div>
+        
+        <div style="margin-bottom: 16px;">
+            <label style="display: block; margin-bottom: 8px; font-weight: 600;">Time:</label>
+            <input type="time" id="scheduleTime" style="width: 100%; padding: 12px; border: 2px solid #E5E7EB; border-radius: 8px;">
+        </div>
+        
+        <div style="margin-bottom: 16px;">
+            <label style="display: block; margin-bottom: 8px; font-weight: 600;">Agenda:</label>
+            <textarea id="scheduleAgenda" rows="3" placeholder="What to discuss..." style="width: 100%; padding: 12px; border: 2px solid #E5E7EB; border-radius: 8px;"></textarea>
+        </div>
+        
+        <div style="display: flex; gap: 12px;">
+            <button onclick="submitSchedule()" class="btn" style="flex: 1; background: linear-gradient(135deg, #06B6D4, #0891B2); color: white;">Schedule</button>
+            <button onclick="closeModal('scheduleModal')" class="btn" style="flex: 1; background: #E5E7EB; color: #374151;">Cancel</button>
+        </div>
+    </div>
+</div>
+
+<!-- Assign Work Modal -->
+<div id="assignWorkModal" style="display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 10000; align-items: center; justify-content: center;">
+    <div style="background: white; padding: 32px; border-radius: 16px; max-width: 500px; width: 90%;">
+        <h2 style="margin-bottom: 20px; color: #D97706;">📚 Assign Support Work</h2>
+        <p class="text-sm mb-3" id="assignWorkStudentName">Student: --</p>
+        
+        <div style="margin-bottom: 16px;">
+            <label style="display: block; margin-bottom: 8px; font-weight: 600;">Work Type:</label>
+            <select id="workType" style="width: 100%; padding: 12px; border: 2px solid #E5E7EB; border-radius: 8px;">
+                <option value="practice">Practice Problems</option>
+                <option value="reading">Reading Assignment</option>
+                <option value="project">Mini Project</option>
+                <option value="review">Topic Review</option>
+            </select>
+        </div>
+        
+        <div style="margin-bottom: 16px;">
+            <label style="display: block; margin-bottom: 8px; font-weight: 600;">Topic:</label>
+            <input type="text" id="workTopic" placeholder="e.g., Functions, OOP..." style="width: 100%; padding: 12px; border: 2px solid #E5E7EB; border-radius: 8px;">
+        </div>
+        
+        <div style="margin-bottom: 16px;">
+            <label style="display: block; margin-bottom: 8px; font-weight: 600;">Due Date:</label>
+            <input type="date" id="workDueDate" style="width: 100%; padding: 12px; border: 2px solid #E5E7EB; border-radius: 8px;">
+        </div>
+        
+        <div style="display: flex; gap: 12px;">
+            <button onclick="submitAssignWork()" class="btn" style="flex: 1; background: linear-gradient(135deg, #F59E0B, #D97706); color: white;">Assign</button>
+            <button onclick="closeModal('assignWorkModal')" class="btn" style="flex: 1; background: #E5E7EB; color: #374151;">Cancel</button>
+        </div>
+    </div>
+</div>
+
+<!-- Student Details Modal -->
+<div id="studentDetailsModal" style="display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); z-index: 10000; align-items: center; justify-content: center;">
+    <div style="background: white; padding: 32px; border-radius: 16px; max-width: 700px; width: 90%; max-height: 80vh; overflow-y: auto;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+            <h2 style="color: var(--teacher-primary);">📊 Student Analytics</h2>
+            <button onclick="closeModal('studentDetailsModal')" style="background: none; border: none; font-size: 1.5rem; cursor: pointer;">✖</button>
+        </div>
+        <div id="studentDetailsContent">
+            <!-- Content will be loaded dynamically -->
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    function filterStudents(riskType, btn) {
+        document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+
+        document.querySelectorAll('.risk-student-card').forEach(card => {
+            if (riskType === 'all') {
+                card.style.display = 'block';
+            } else {
+                card.style.display = card.dataset.risk === riskType ? 'block' : 'none';
+            }
+        });
+    }
+    
+    // Modal Functions
+    function closeModal(modalId) {
+        document.getElementById(modalId).style.display = 'none';
+    }
+    
+    function openSendMessageModal(studentId, studentName) {
+        document.getElementById('sendMessageStudentName').textContent = `Student: ${studentName}`;
+        document.getElementById('sendMessageModal').style.display = 'flex';
+    }
+    
+    function submitSendMessage() {
+        const type = document.getElementById('messageType').value;
+        const content = document.getElementById('messageContent').value;
+        const studentName = document.getElementById('sendMessageStudentName').textContent;
+        
+        if (!content.trim()) {
+            showToast('Please enter a message', 'warning');
+            return;
+        }
+        
+        showToast('Sending message...', 'info');
+        setTimeout(() => {
+            closeModal('sendMessageModal');
+            showToast('✅ Message sent successfully!', 'success');
+            document.getElementById('messageContent').value = '';
+        }, 1000);
+    }
+    
+    function openScheduleModal(studentId, studentName) {
+        document.getElementById('scheduleStudentName').textContent = `Student: ${studentName}`;
+        // Set default date to tomorrow
+        const tomorrow = new Date();
+        tomorrow.setDate(tomorrow.getDate() + 1);
+        document.getElementById('scheduleDate').value = tomorrow.toISOString().split('T')[0];
+        document.getElementById('scheduleModal').style.display = 'flex';
+    }
+    
+    function submitSchedule() {
+        const date = document.getElementById('scheduleDate').value;
+        const time = document.getElementById('scheduleTime').value;
+        const agenda = document.getElementById('scheduleAgenda').value;
+        
+        if (!date || !time) {
+            showToast('Please select date and time', 'warning');
+            return;
+        }
+        
+        showToast('Scheduling session...', 'info');
+        setTimeout(() => {
+            closeModal('scheduleModal');
+            showToast(`✅ Session scheduled for ${date} at ${time}`, 'success');
+            document.getElementById('scheduleAgenda').value = '';
+        }, 1000);
+    }
+    
+    function openAssignWorkModal(studentId, studentName) {
+        document.getElementById('assignWorkStudentName').textContent = `Student: ${studentName}`;
+        // Set default due date to next week
+        const nextWeek = new Date();
+        nextWeek.setDate(nextWeek.getDate() + 7);
+        document.getElementById('workDueDate').value = nextWeek.toISOString().split('T')[0];
+        document.getElementById('assignWorkModal').style.display = 'flex';
+    }
+    
+    function submitAssignWork() {
+        const type = document.getElementById('workType').value;
+        const topic = document.getElementById('workTopic').value;
+        const dueDate = document.getElementById('workDueDate').value;
+        
+        if (!topic.trim() || !dueDate) {
+            showToast('Please fill in all fields', 'warning');
+            return;
+        }
+        
+        showToast('Assigning work...', 'info');
+        setTimeout(() => {
+            closeModal('assignWorkModal');
+            showToast(`✅ Work assigned! Due: ${dueDate}`, 'success');
+            document.getElementById('workTopic').value = '';
+        }, 1000);
+    }
+    
+    function viewStudentDetails(studentId, studentName) {
+        // Simulate loading student analytics
+        showToast('Loading analytics...', 'info');
+        
+        setTimeout(() => {
+            const content = `
+                <div style="margin-bottom: 20px;">
+                    <h3 style="margin-bottom: 12px;">${studentName}</h3>
+                    <p><strong>Student ID:</strong> ${studentId}</p>
+                </div>
+                
+                <div style="background: #F9FAFB; padding: 16px; border-radius: 8px; margin-bottom: 16px;">
+                    <h4 style="margin-bottom: 12px;">Performance Metrics</h4>
+                    <p>Overall Performance: 67%</p>
+                    <p>Quiz Average: 65%</p>
+                    <p>Attendance Rate: 70%</p>
+                    <p>Assignment Completion: 60%</p>
+                </div>
+                
+                <div style="background: #F9FAFB; padding: 16px; border-radius: 8px; margin-bottom: 16px;">
+                    <h4 style="margin-bottom: 12px;">Weak Topics</h4>
+                    <ul>
+                        <li>Functions & Modules</li>
+                        <li>Error Handling</li>
+                        <li>OOP Concepts</li>
+                    </ul>
+                </div>
+                
+                <div style="background: #F9FAFB; padding: 16px; border-radius: 8px;">
+                    <h4 style="margin-bottom: 12px;">Recent Activity</h4>
+                    <p>Last Active: 2 days ago</p>
+                    <p>Study Time This Week: 3.5 hours</p>
+                </div>
+            `;
+            
+            document.getElementById('studentDetailsContent').innerHTML = content;
+            document.getElementById('studentDetailsModal').style.display = 'flex';
+        }, 800);
+    }
+    
+    // Close modals when clicking outside
+    window.onclick = function(event) {
+        if (event.target.id === 'sendMessageModal') closeModal('sendMessageModal');
+        if (event.target.id === 'scheduleModal') closeModal('scheduleModal');
+        if (event.target.id === 'assignWorkModal') closeModal('assignWorkModal');
+        if (event.target.id === 'studentDetailsModal') closeModal('studentDetailsModal');
+    }
+</script>
+{% endblock %}

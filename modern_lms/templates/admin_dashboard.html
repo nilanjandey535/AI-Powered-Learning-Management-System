@@ -1,0 +1,213 @@
+{% extends 'base_admin.html' %}
+{% load static %}
+
+{% block title %}Admin Dashboard - LearnSync AI{% endblock %}
+
+{% block extra_css %}
+<style>
+    .admin-stats-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: 24px;
+        margin-bottom: 30px;
+    }
+    
+    .admin-stat-card {
+        background: #1F2937;
+        padding: 28px;
+        border-radius: 16px;
+        border: 1px solid rgba(249, 115, 22, 0.3);
+        color: white;
+    }
+    
+    .admin-stat-value {
+        font-size: 3rem;
+        font-weight: 800;
+        background: var(--admin-accent-gradient);
+        -webkit-background-clip: text;
+        background-clip: text;
+        -webkit-text-fill-color: transparent;
+        margin: 12px 0;
+    }
+    
+    .system-health-panel {
+        background: #1F2937;
+        padding: 28px;
+        border-radius: 16px;
+        border: 1px solid rgba(249, 115, 22, 0.3);
+        color: white;
+        margin-bottom: 30px;
+    }
+    
+    .health-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 16px;
+        background: rgba(255,255,255,0.05);
+        border-radius: 10px;
+        margin-bottom: 12px;
+    }
+    
+    .risk-distribution {
+        background: #1F2937;
+        padding: 28px;
+        border-radius: 16px;
+        border: 1px solid rgba(249, 115, 22, 0.3);
+        color: white;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="glass-card mb-4" style="background: #1F2937; color: white;">
+        <h1 style="background: var(--admin-accent-gradient); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;">
+            Admin Dashboard
+        </h1>
+        <p class="mt-2">System-level oversight and governance</p>
+    </div>
+
+    <!-- Platform Overview Stats -->
+    <div class="admin-stats-grid">
+        <div class="admin-stat-card">
+            <h3>Total Students</h3>
+            <div class="admin-stat-value">{{ total_students }}</div>
+            <span class="badge" style="background: rgba(16, 185, 129, 0.2); color: #10B981;">Registered Students</span>
+        </div>
+        <div class="admin-stat-card">
+            <h3>Total Teachers</h3>
+            <div class="admin-stat-value">{{ total_teachers }}</div>
+            <span class="badge" style="background: rgba(6, 182, 212, 0.2); color: #06B6D4;">Faculty Members</span>
+        </div>
+        <div class="admin-stat-card">
+            <h3>Active Courses</h3>
+            <div class="admin-stat-value">{{ active_courses }}</div>
+            <span class="badge" style="background: rgba(249, 115, 22, 0.2); color: #F97316;">Published Courses</span>
+        </div>
+    </div>
+
+    <!-- System Health Panel -->
+    <div class="system-health-panel">
+        <h2 class="mb-3">System Health Monitor</h2>
+        
+        <div class="health-item">
+            <div>
+                <span class="system-health-indicator health-good"></span>
+                <strong>Database Performance</strong>
+            </div>
+            <div>
+                <span class="badge" style="background: rgba(16, 185, 129, 0.2); color: #10B981;">{{ db_status }}</span>
+                <span class="ml-2">Response: {{ db_response_time }}ms</span>
+            </div>
+        </div>
+
+        <div class="health-item">
+            <div>
+                <span class="system-health-indicator health-good"></span>
+                <strong>Assignment Storage</strong>
+            </div>
+            <div>
+                <span class="badge" style="background: rgba(16, 185, 129, 0.2); color: #10B981;">Active</span>
+                <span class="ml-2">{{ total_submissions }} total submissions</span>
+            </div>
+        </div>
+
+        <div class="health-item">
+            <div>
+                <span class="system-health-indicator health-good"></span>
+                <strong>Quiz Repository</strong>
+            </div>
+            <div>
+                <span class="badge" style="background: rgba(16, 185, 129, 0.2); color: #10B981;">Healthy</span>
+                <span class="ml-2">{{ total_quizzes }} assessments active</span>
+            </div>
+        </div>
+
+        <div class="health-item">
+            <div>
+                <span class="system-health-indicator health-good"></span>
+                <strong>System Integrity</strong>
+            </div>
+            <div>
+                <span class="badge" style="background: rgba(6, 182, 212, 0.2); color: #06B6D4;">Verified</span>
+                <span class="ml-2">Last check: {{ last_updated }}</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Risk Distribution -->
+    <div class="risk-distribution">
+        <h2 class="mb-3">Student Risk Distribution</h2>
+        <canvas id="riskChart" width="1000" height="300"></canvas>
+        
+        <div class="flex-gap mt-3" style="justify-content: center;">
+            <span class="badge" style="background: rgba(16, 185, 129, 0.2); color: #10B981;">● Low Risk: {{ risk_distribution.low_p }}% ({{ risk_distribution.low }} students)</span>
+            <span class="badge" style="background: rgba(245, 158, 11, 0.2); color: #F59E0B;">● Medium: {{ risk_distribution.medium_p }}% ({{ risk_distribution.medium }} students)</span>
+            <span class="badge" style="background: rgba(239, 68, 68, 0.2); color: #EF4444;">● High: {{ risk_distribution.high_p }}% ({{ risk_distribution.high }} students)</span>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    function drawRiskChart() {
+        const canvas = document.getElementById('riskChart');
+        if (!canvas) return;
+        
+        const ctx = canvas.getContext('2d');
+        const centerX = canvas.width / 2;
+        const centerY = canvas.height / 2;
+        const radius = 120;
+        
+        const data = [
+            { label: 'Low Risk', value: {{ risk_distribution.low_p|default:0 }} / 100, color: '#10B981' },
+            { label: 'Medium', value: {{ risk_distribution.medium_p|default:0 }} / 100, color: '#F59E0B' },
+            { label: 'High Risk', value: {{ risk_distribution.high_p|default:0 }} / 100, color: '#EF4444' }
+        ];
+        
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        
+        let startAngle = -Math.PI / 2;
+        data.forEach(segment => {
+            const sliceAngle = segment.value * Math.PI * 2;
+            
+            ctx.beginPath();
+            ctx.moveTo(centerX, centerY);
+            ctx.arc(centerX, centerY, radius, startAngle, startAngle + sliceAngle);
+            ctx.closePath();
+            ctx.fillStyle = segment.color;
+            ctx.fill();
+            
+            // Label
+            const midAngle = startAngle + sliceAngle / 2;
+            const labelX = centerX + Math.cos(midAngle) * (radius + 30);
+            const labelY = centerY + Math.sin(midAngle) * (radius + 30);
+            ctx.font = 'bold 14px Inter';
+            ctx.fillStyle = 'white';
+            ctx.textAlign = 'center';
+            ctx.fillText(`${segment.label}: ${Math.round(segment.value * 100)}%`, labelX, labelY);
+            
+            startAngle += sliceAngle;
+        });
+        
+        // Center circle (donut)
+        ctx.beginPath();
+        ctx.arc(centerX, centerY, radius * 0.5, 0, Math.PI * 2);
+        ctx.fillStyle = '#1F2937';
+        ctx.fill();
+        
+        // Center text
+        ctx.font = 'bold 24px Inter';
+        ctx.fillStyle = 'white';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('{{ risk_distribution.total }}', centerX, centerY - 10);
+        ctx.font = '14px Inter';
+        ctx.fillText('Analyzed Students', centerX, centerY + 15);
+    }
+
+    window.addEventListener('load', drawRiskChart);
+</script>
+{% endblock %}
